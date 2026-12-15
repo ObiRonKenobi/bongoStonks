@@ -5,9 +5,9 @@ if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
 
 $dir = Join-Path $env:LOCALAPPDATA 'bongoStonks'
 $exe = Join-Path $dir 'bongo-stonks.exe'
-# Upgrade path: the published v0.1.0 installer must be replaced in place by this build.
-$previous = Join-Path $env:RUNNER_TEMP 'bongoStonks_v0.1.0-setup.exe'
-Invoke-WebRequest 'https://github.com/ObiRonKenobi/bongoStonks/releases/download/v0.1.0/bongoStonks_x64-setup.exe' -OutFile $previous
+# Upgrade path: the published v0.2.0 installer must be replaced in place by this build.
+$previous = Join-Path $env:RUNNER_TEMP 'bongoStonks_v0.2.0-setup.exe'
+Invoke-WebRequest 'https://github.com/ObiRonKenobi/bongoStonks/releases/download/v0.2.0/bongoStonks_x64-setup.exe' -OutFile $previous
 $old = Start-Process $previous -ArgumentList '/S' -Wait -PassThru
 if ($old.ExitCode -ne 0 -or !(Test-Path $exe)) { throw "Previous setup failed: $($old.ExitCode)" }
 

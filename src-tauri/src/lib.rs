@@ -143,6 +143,8 @@ pub fn run() {
         // Match the HKCU value removed by the NSIS uninstaller.
         .plugin(tauri_plugin_autostart::Builder::new().app_name("bongoStonks").build())
         .manage(position::Moving::default())
+        // Ready before the widget webview can call get_records / record_activity.
+        .manage(records::Records::default())
         .invoke_handler(tauri::generate_handler![
             preferences,
             save_preferences,
@@ -162,7 +164,7 @@ pub fn run() {
         ])
         .setup(|app| {
             let handle = app.handle().clone();
-            app.manage(records::Records::load(&handle));
+            app.state::<records::Records>().hydrate(&handle);
             let window = widget(&handle);
             // Click-through needs global hover detection; the focused Wayland mode stays interactive.
             let global = keyhook::input_mode() == "global";

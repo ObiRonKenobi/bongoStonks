@@ -79,19 +79,37 @@ fn best_of(minutes: &[Minute], now: u64) -> Best {
         })
 }
 
+fn read_minutes(app: &AppHandle) -> Vec<Minute> {
+    app.store(RECORDS_STORE)
+        .ok()
+        .and_then(|store| store.get("minutes"))
+        .and_then(|value| serde_json::from_value::<Vec<Minute>>(value).ok())
+        .unwrap_or_default()
+}
+
+/// Fold `incoming` into `minutes` by start time, keeping the higher WPM and streak.
+fn merge_minutes(minutes: &mut Vec<Minute>, incoming: &[Minute]) {
+    for sample in incoming {
+        if let Some(slot) = minutes.iter_mut().find(|m| m.start == sample.start) {
+            slot.wpm = slot.wpm.max(sample.wpm);
+            slot.streak = slot.streak.max(sample.streak);
+        } else {
+            minutes.push(*sample);
+        }
+    }
+}
+
 impl Records {
-    pub fn load(app: &AppHandle) -> Self {
-        let minutes = app
-            .store(RECORDS_STORE)
-            .ok()
-            .and_then(|store| store.get("minutes"))
-            .and_then(|value| serde_json::from_value::<Vec<Minute>>(value).ok())
-            .unwrap_or_default();
-        Records(Mutex::new(State {
-            minutes,
-            dirty: false,
-            last_save: 0,
-        }))
+    /// Copy disk records into the already-managed state. Safe if the widget recorded a
+    /// few samples before setup finished: live and disk maxima are merged.
+    pub fn hydrate(&self, app: &AppHandle) {
+        let disk = read_minutes(app);
+        let mut guard = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let had_live = !guard.minutes.is_empty();
+        merge_minutes(&mut guard.minutes, &disk);
+        if had_live {
+            guard.dirty = true;
+        }
     }
 
     fn save(app: &AppHandle, minutes: &[Minute]) {
@@ -174,5 +192,26 @@ mod tests {
         observe(&mut minutes, DAY + 120, 10, 1);
         assert_eq!(minutes.len(), 1);
         assert_eq!(best_of(&minutes, DAY + 120), Best { wpm: 10, streak: 1 });
+    }
+
+    #[test]
+    fn hydrate_merge_keeps_the_higher_live_and_disk_values() {
+        let mut minutes = vec![Minute { start: 60, wpm: 50, streak: 2 }];
+        merge_minutes(
+            &mut minutes,
+            &[
+                Minute { start: 60, wpm: 40, streak: 5 },
+                Minute { start: 120, wpm: 20, streak: 1 },
+            ],
+        );
+        assert_eq!(minutes.len(), 2);
+        assert_eq!(
+            minutes.iter().find(|m| m.start == 60),
+            Some(&Minute { start: 60, wpm: 50, streak: 5 })
+        );
+        assert_eq!(
+            minutes.iter().find(|m| m.start == 120),
+            Some(&Minute { start: 120, wpm: 20, streak: 1 })
+        );
     }
 }
