@@ -10,15 +10,16 @@ body[data-theme="dark"] { --panel: #27272a; color: #fff7ed; }
 .hidden, [hidden] { display: none; }
 .table { fill: var(--panel); }
 #stage, #particleLayer, #bongoCatSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Keep the character above the reserved stats strip (stats live outside #stage). */
-body:has(#stats:not([hidden])) #stage { height: calc(100% - 34px); }
+/* Pin artwork to the bottom edge so the character sits on the taskbar (no letterbox gap). */
+#bongoCatSvg { overflow: visible; }
 #stats {
   font-size: 10px;
-  line-height: 14px;
-  padding: 3px 4px;
+  line-height: 13px;
+  padding: 2px 4px;
   white-space: pre-line;
   box-sizing: border-box;
-  min-height: 34px;
+  /* Sit over the desk, not in a reserved empty strip under the window. */
+  opacity: 0.92;
 }
 body.hover #stats { pointer-events: none; }
 #particleLayer, #moveHint, #stats { pointer-events: none; }
@@ -26,7 +27,7 @@ body.hover #stats { pointer-events: none; }
   position: absolute;
   left: 5px;
   right: 5px;
-  bottom: 0;
+  bottom: 2px;
   text-align: center;
   background: var(--panel);
   border-radius: 6px;
