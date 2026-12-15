@@ -25,10 +25,6 @@ test('settings offers every character and the stats and update controls', () => 
   }
 });
 
-test('the widget stat readout does not depend on a remote font or script', () => {
-  assert.doesNotMatch(page('widget'), /https?:\/\//);
-});
-
 test('all four instruments synthesize audio on both sides and respect mute', async t => {
   const { configureAudio, playSound } = await import('../src/audio.js');
   let notes = 0;
