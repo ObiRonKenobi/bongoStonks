@@ -9,9 +9,8 @@ current user. Node, Rust and Visual Studio are **not** required. Setup downloads
 WebView2 runtime only if it is missing. Managed PCs may restrict app installation;
 follow your organization's policies. The installer is currently unsigned.
 
-**Linux (x64):** download `bongoStonks_x86_64.AppImage`, mark it executable
-(`chmod +x bongoStonks_x86_64.AppImage`) and run it. It needs a desktop with a tray and
-WebKitGTK 4.1 (most current distributions include it).
+**Linux:** not released yet. The Linux AppImage build is paused while the Windows
+release ships.
 
 - Type in another app to play the drums. Space and Enter hit both. Holding a key
   does not retrigger it, and standalone modifiers are ignored.
@@ -28,12 +27,6 @@ WebKitGTK 4.1 (most current distributions include it).
 - Closing Settings leaves the widget running. The widget's X exits the process.
   Uninstall from Windows Settings → Apps (or delete the AppImage on Linux).
 
-### Linux input modes
-
-On X11, typing anywhere triggers the drums, like Windows. Wayland does not allow an app
-to observe other windows' keys, so there the cat reacts to clicks and to keys typed while
-it has focus. Settings says which mode is active.
-
 The input listener maps presses locally to left, right or both. The UI gets only that
 gesture. It never shows typed letters, and pitch is independent of the key. No typed
 text or key history is recorded or transmitted. Held-key flags suppress repeats. Only
@@ -42,10 +35,10 @@ art and synthesized audio.
 
 ## Build and release
 
-GitHub Actions builds the Windows installer and the Linux AppImage on `main` and
-`desktop-widget`. Each one is smoke tested on a disposable runner before a tag can
-publish it. Download the `bongoStonks-windows` or `bongoStonks-linux` artifact from a
-successful [widget run](https://github.com/ObiRonKenobi/bongoStonks/actions/workflows/release.yml).
+GitHub Actions builds the Windows installer on `main` and `desktop-widget`. It is
+smoke tested on a disposable runner, including an upgrade over v0.1.0, before a tag can
+publish it. Download the `bongoStonks-windows` artifact from a successful
+[widget run](https://github.com/ObiRonKenobi/bongoStonks/actions/workflows/release.yml).
 
 For local development on Windows with Node 24, Rust stable MSVC, Visual Studio C++
 Build Tools, Windows SDK and WebView2:
@@ -57,18 +50,14 @@ npm run tauri dev
 npm run tauri build
 ```
 
-Linux development needs the packages listed in `.github/workflows/release.yml` under
-`build-linux`. After building the frontend, run `cargo test --release --lib` from
-`src-tauri`. Before releasing, check typing in another app, sound, tray, hover
+After building the frontend, run `cargo test --release --lib` from `src-tauri`. Before releasing, check typing in another app, sound, tray, hover
 controls, drag/reset, restart persistence and mixed-DPI monitors.
 
 To publish, align the versions in `package.json` and `src-tauri/Cargo.toml`, commit the
-refreshed `src-tauri/Cargo.lock`, then push a matching `vX.Y.Z` tag. Only after both smoke
-tests pass does the workflow publish `bongoStonks_x64-setup.exe` and
-`bongoStonks_x86_64.AppImage` to a GitHub Release. The website can use these permanent
-links:
+refreshed `src-tauri/Cargo.lock`, then push a matching `vX.Y.Z` tag. Only after the
+smoke test passes does the workflow publish `bongoStonks_x64-setup.exe` to a GitHub
+Release. The website can use this permanent link:
 
-- `https://github.com/ObiRonKenobi/bongoStonks/releases/latest/download/bongoStonks_x64-setup.exe`
-- `https://github.com/ObiRonKenobi/bongoStonks/releases/latest/download/bongoStonks_x86_64.AppImage`
+`https://github.com/ObiRonKenobi/bongoStonks/releases/latest/download/bongoStonks_x64-setup.exe`
 
 The [original browser prototype](prototype/bongoStonks2.html) is preserved for reference.
