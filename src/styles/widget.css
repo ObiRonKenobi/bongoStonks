@@ -10,7 +10,9 @@ body[data-theme="dark"] { --panel: #27272a; color: #fff7ed; }
 .hidden, [hidden] { display: none; }
 .table { fill: var(--panel); }
 #stage, #particleLayer, #bongoCatSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#stage:has(#stats:not([hidden])) { height: calc(100% - 16px); }
+#stage:has(#stats:not([hidden])) { height: calc(100% - 34px); }
+#stats { font-size: 10px; line-height: 14px; padding: 3px 4px; white-space: pre-line; }
+body.hover #stats { pointer-events: none; }
 #particleLayer, #moveHint, #stats { pointer-events: none; }
 #stats, #moveHint {
   position: absolute;
@@ -137,7 +139,7 @@ button:hover { background: #ffba52; color: #1e293b; }
   98% { transform: scaleY(0.1); }
 }
 
-.cat-eyes {
+.cat-eyes, .char-eyes {
   transform-box: fill-box;
   transform-origin: center;
   animation: blinkEyes 4.8s infinite;

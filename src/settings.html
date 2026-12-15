@@ -11,7 +11,15 @@
   <form id="preferences">
     <fieldset>
       <legend>Appearance</legend>
-      <div role="radiogroup" aria-label="Cat color" class="coats">
+      <label>Character
+        <select name="character">
+          <option value="cat">Cat</option>
+          <option value="penguin">Penguin</option>
+          <option value="alligator">Alligator</option>
+          <option value="bear">Bear</option>
+        </select>
+      </label>
+      <div role="radiogroup" aria-label="Cat color" class="coats" id="coatGroup">
         <label><input type="radio" name="coat" value="white"><i></i>White</label>
         <label><input type="radio" name="coat" value="black"><i></i>Black</label>
         <label><input type="radio" name="coat" value="orange"><i></i>Orange</label>
@@ -42,8 +50,25 @@
         <button type="button" id="reset">Reset position</button>
       </div>
     </fieldset>
-    <label>Start with Windows <input type="checkbox" name="startup"></label>
+    <fieldset>
+      <legend>Typing stats</legend>
+      <dl class="stats">
+        <dt>Now</dt><dd id="nowStats">0 wpm · 0× streak</dd>
+        <dt>Best, last 24 hours</dt><dd id="bestStats">0 wpm · 0× streak</dd>
+      </dl>
+      <p>Only per-minute best numbers are saved. Keys and timing are never stored.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Updates</legend>
+      <div class="row">
+        <button type="button" id="checkUpdate">Check for updates</button>
+        <button type="button" id="download" hidden>Download</button>
+      </div>
+      <p id="updateStatus" role="status"></p>
+    </fieldset>
+    <label>Start when I sign in <input type="checkbox" name="startup"></label>
   </form>
+  <p id="reactionNote" hidden>On this desktop, the cat reacts when you click it and type while it has focus. Global typing needs an X11 session.</p>
   <p>While visible, the cat reacts to typing across apps. No keys are saved or sent. Hide the cat to pause.</p>
   <div role="alert" id="error"></div>
   <footer><small>rbyt3r.com</small><button id="quit">Quit bongoStonks</button></footer>

@@ -1,19 +1,63 @@
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { configureAudio } from './audio.js';
-import { applyCatCoat, triggerBongo } from './cat.js';
+import { applyCharacter, triggerBongo } from './cat.js';
 import { Stats } from './stats.js';
 
 const stage = document.querySelector('#stage');
 const counter = document.querySelector('#stats');
 const hint = document.querySelector('#moveHint');
 const stats = new Stats();
-let decay;
 
-function draw({ hits, wpm, combo }) {
-  counter.textContent = `${hits} hits · ${wpm} wpm · ${combo}×`;
-  if (!combo && !wpm) {
+let decay = null;
+let records = { wpm: 0, streak: 0 };
+let lastRecordSent = 0;
+
+// Keys that hit the left paw. Space and Enter hit both; everything else hits the right.
+const LEFT_KEYS = new Set([
+  'Tab', 'CapsLock', 'Escape', 'ArrowLeft', 'Backquote',
+  'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
+  'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG',
+  'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB',
+]);
+const MODIFIER_KEYS = new Set([
+  'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+  'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight',
+]);
+
+function gestureFor(code) {
+  if (MODIFIER_KEYS.has(code)) return null;
+  if (code === 'Space' || code === 'Enter') return 'both';
+  return LEFT_KEYS.has(code) ? 'left' : 'right';
+}
+
+function render(live) {
+  const best = records;
+  // Two lines: live numbers, then session hits and the rolling 24-hour best.
+  counter.textContent =
+    `${live.wpm} wpm · ${live.combo}× streak\n` +
+    `${live.hits} hits · best 24h ${best.wpm} wpm · ${best.streak}×`;
+}
+
+function sampleRecords(now, live) {
+  if (live.wpm === 0 && live.combo === 0) return;
+  if (now - lastRecordSent < 1000) return;
+  lastRecordSent = now;
+  invoke('record_activity', { wpm: live.wpm, streak: live.combo })
+    .then(best => {
+      records = best;
+    })
+    .catch(() => {});
+}
+
+function refresh() {
+  const now = performance.now();
+  const live = stats.read(now);
+  sampleRecords(now, live);
+  render(live);
+  emit('live-stats', { wpm: live.wpm, streak: live.combo, hits: live.hits, best: records }).catch(() => {});
+  if (!live.combo && !live.wpm) {
     clearInterval(decay);
     decay = null;
   }
@@ -21,14 +65,15 @@ function draw({ hits, wpm, combo }) {
 
 function hit(side) {
   triggerBongo(side);
-  draw(stats.hit(side, performance.now()));
-  decay ??= setInterval(() => draw(stats.read(performance.now())), 500);
+  stats.hit(side, performance.now());
+  refresh();
+  decay ??= setInterval(refresh, 500);
 }
 
 function apply(prefs) {
   document.body.dataset.theme = prefs.theme;
   configureAudio(prefs);
-  applyCatCoat(prefs.coat);
+  applyCharacter(prefs.character, prefs.coat);
   counter.hidden = !prefs.stats;
 }
 
@@ -38,7 +83,15 @@ window.addEventListener('blur', () => {
   if (!hint.hidden) invoke('finish_move');
 });
 window.addEventListener('keydown', event => {
-  if (!hint.hidden && event.key === 'Escape') invoke('finish_move');
+  if (!hint.hidden && event.key === 'Escape') {
+    invoke('finish_move');
+    return;
+  }
+  // Focused (Wayland) mode: the cat reacts only to keys typed while it has focus.
+  if (document.body.dataset.inputMode !== 'focused') return;
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  const gesture = gestureFor(event.code);
+  if (gesture) hit(gesture);
 });
 document.addEventListener('contextmenu', event => {
   event.preventDefault();
@@ -62,6 +115,15 @@ await Promise.all([
     stage.classList.toggle('moving', payload);
   }),
 ]);
+
+const inputMode = await invoke('input_mode');
+document.body.dataset.inputMode = inputMode;
+if (inputMode === 'focused') {
+  // No hover detection here: keep the controls visible and the cat clickable.
+  document.body.classList.add('hover');
+}
+
 apply(await invoke('preferences'));
-draw(stats.read(performance.now()));
+records = await invoke('get_records');
+render(stats.read(performance.now()));
 await invoke('widget_ready');

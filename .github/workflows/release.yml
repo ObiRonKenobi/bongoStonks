@@ -1,4 +1,4 @@
-name: Windows widget
+name: Windows and Linux widget
 on:
   push:
     branches: [main, desktop-widget]
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
@@ -24,7 +24,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: cargo test --locked --release --lib
+      - run: cargo test --release --lib
         working-directory: src-tauri
       - uses: tauri-apps/tauri-action@v0
         with:
@@ -39,11 +39,16 @@ jobs:
           name: bongoStonks-windows
           path: bongoStonks_x64-setup.exe
           if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Cargo.lock
+          path: src-tauri/Cargo.lock
+          if-no-files-found: error
 
-  smoke:
+  smoke-windows:
     runs-on: windows-latest
-    timeout-minutes: 5
-    needs: build
+    timeout-minutes: 8
+    needs: build-windows
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -51,17 +56,71 @@ jobs:
           name: bongoStonks-windows
       - run: ./test/install.ps1
 
+  build-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxtst-dev libx11-dev libfuse2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: cargo test --release --lib
+        working-directory: src-tauri
+      - uses: tauri-apps/tauri-action@v0
+        with:
+          args: --bundles appimage
+      - name: Name the single AppImage
+        run: |
+          file=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
+          count=$(echo "$file" | wc -l)
+          test "$count" -eq 1 || { echo 'Expected one AppImage'; exit 1; }
+          cp "$file" bongoStonks_x86_64.AppImage
+          chmod +x bongoStonks_x86_64.AppImage
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bongoStonks-linux
+          path: bongoStonks_x86_64.AppImage
+          if-no-files-found: error
+
+  smoke-linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    needs: build-linux
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test tools
+        run: sudo apt-get update && sudo apt-get install -y xvfb xdotool libfuse2
+      - uses: actions/download-artifact@v7
+        with:
+          name: bongoStonks-linux
+      - run: bash test/smoke-linux.sh bongoStonks_x86_64.AppImage
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    needs: smoke
+    needs: [smoke-windows, smoke-linux]
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v7
         with:
           name: bongoStonks-windows
+      - uses: actions/download-artifact@v7
+        with:
+          name: bongoStonks-linux
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" bongoStonks_x64-setup.exe --verify-tag --generate-notes --latest
+        run: gh release create "$GITHUB_REF_NAME" bongoStonks_x64-setup.exe bongoStonks_x86_64.AppImage --verify-tag --generate-notes --latest

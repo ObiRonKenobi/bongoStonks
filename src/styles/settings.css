@@ -50,3 +50,9 @@ input[type=checkbox] { height: 17px; width: 17px; cursor: pointer; }
 input[type=range] { width: min(34vw, 180px); }
 #quit, #error { color: light-dark(#a01239, #ffa9b7); }
 p { margin: 8px 0 12px; }
+dl.stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+dl.stats dt { opacity: .78; }
+dl.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+#updateStatus { min-height: 1.4em; }
+#download { flex: 0 0 auto; }
+[hidden] { display: none !important; }

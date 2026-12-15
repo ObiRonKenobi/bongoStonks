@@ -1,7 +1,9 @@
 mod hover;
 mod keyhook;
 mod position;
+mod records;
 mod tray;
+mod update;
 
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::Ordering;
@@ -12,8 +14,11 @@ use tauri_plugin_store::StoreExt;
 type AppResult<T> = Result<T, Box<dyn std::error::Error>>;
 const STORE: &str = "preferences.json";
 
+// Missing fields (older installs) fall back to these defaults instead of resetting everything.
 #[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
 struct Preferences {
+    character: String,
     coat: String,
     theme: String,
     mode: String,
@@ -27,6 +32,7 @@ struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            character: "cat".into(),
             coat: "white".into(),
             theme: "dark".into(),
             mode: "bongo".into(),
@@ -45,7 +51,9 @@ fn widget(app: &AppHandle) -> WebviewWindow {
 
 #[tauri::command]
 fn preferences(app: AppHandle) -> Preferences {
-    let mut prefs = app.store(STORE).ok()
+    let mut prefs = app
+        .store(STORE)
+        .ok()
         .and_then(|store| store.get("preferences"))
         .and_then(|p| serde_json::from_value::<Preferences>(p).ok())
         .unwrap_or_default();
@@ -99,12 +107,33 @@ fn open_settings(app: AppHandle) {
 #[tauri::command]
 fn quit(app: AppHandle) {
     keyhook::ACTIVE.store(false, Ordering::Relaxed);
+    if let Some(store_records) = app.try_state::<records::Records>() {
+        store_records.flush(&app);
+    }
     app.exit(0);
 }
 
 #[tauri::command]
 fn version(app: AppHandle) -> String {
     app.package_info().version.to_string()
+}
+
+/// "global" when typing reactions work everywhere; "focused" on Wayland.
+#[tauri::command]
+fn input_mode() -> String {
+    keyhook::input_mode().to_string()
+}
+
+#[tauri::command]
+async fn check_for_update() -> update::UpdateInfo {
+    tauri::async_runtime::spawn_blocking(update::check)
+        .await
+        .unwrap_or_else(|_| update::UpdateInfo::failed())
+}
+
+#[tauri::command]
+fn open_download(url: String) -> Result<(), String> {
+    update::open_download(&url)
 }
 
 pub fn run() {
@@ -115,15 +144,36 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::Builder::new().app_name("bongoStonks").build())
         .manage(position::Moving::default())
         .invoke_handler(tauri::generate_handler![
-            preferences, save_preferences, open_settings, quit, version, widget_ready,
-            position::move_widget, position::finish_move, position::reset_position, tray::popup
+            preferences,
+            save_preferences,
+            open_settings,
+            quit,
+            version,
+            widget_ready,
+            input_mode,
+            check_for_update,
+            open_download,
+            records::record_activity,
+            records::get_records,
+            position::move_widget,
+            position::finish_move,
+            position::reset_position,
+            tray::popup
         ])
         .setup(|app| {
-            let window = widget(app.handle());
-            window.set_ignore_cursor_events(true)?;
-            tray::install(app.handle())?;
+            let handle = app.handle().clone();
+            app.manage(records::Records::load(&handle));
+            let window = widget(&handle);
+            // Click-through needs global hover detection; the focused Wayland mode stays interactive.
+            let global = keyhook::input_mode() == "global";
+            window.set_ignore_cursor_events(global)?;
+            if let Err(err) = tray::install(&handle) {
+                eprintln!("bongoStonks: tray icon unavailable: {err}");
+            }
             keyhook::start(window.clone())?;
-            hover::start(window);
+            if global {
+                hover::start(window);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

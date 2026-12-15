@@ -16,7 +16,7 @@
         "title": "bongoStonks",
         "url": "widget.html",
         "width": 220,
-        "height": 130,
+        "height": 150,
         "visible": false,
         "focus": false,
         "transparent": true,

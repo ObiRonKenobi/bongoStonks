@@ -1,26 +1,57 @@
+use crate::AppResult;
 use std::{
-    cell::RefCell,
-    sync::{atomic::{AtomicBool, Ordering}, mpsc::{sync_channel, SyncSender}},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc::{sync_channel, Receiver},
+    },
     thread,
 };
 use tauri::{Emitter, WebviewWindow};
-use windows::Win32::{
-    Foundation::{LPARAM, LRESULT, WPARAM},
-    System::LibraryLoader::GetModuleHandleW,
-    UI::WindowsAndMessaging::{
-        CallNextHookEx, GetMessageW, SetWindowsHookExW, UnhookWindowsHookEx, KBDLLHOOKSTRUCT,
-        MSG, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
-    },
-};
 
 pub static ACTIVE: AtomicBool = AtomicBool::new(false);
 
-// Key state lives only on the message thread, for repeat suppression.
 // The queue can carry a paw gesture, never a key, character or timestamp.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Paw { Left, Right, Both }
+pub enum Paw {
+    Left,
+    Right,
+    Both,
+}
 
+/// `global` when the whole desktop's keys can be observed (Windows, X11).
+/// `focused` on Wayland: the cat reacts only to clicks and to keys typed while it has focus.
+pub fn input_mode() -> &'static str {
+    if cfg!(windows) {
+        return "global";
+    }
+    let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some()
+        || std::env::var("XDG_SESSION_TYPE").is_ok_and(|session| session == "wayland");
+    if !wayland && std::env::var_os("DISPLAY").is_some() {
+        "global"
+    } else {
+        "focused"
+    }
+}
+
+pub fn start(window: WebviewWindow) -> AppResult<()> {
+    if input_mode() != "global" {
+        return Ok(());
+    }
+    spawn_listener(window)
+}
+
+fn forward(window: WebviewWindow, rx: Receiver<Paw>) {
+    thread::spawn(move || {
+        for paw in rx {
+            if ACTIVE.load(Ordering::Relaxed) {
+                let _ = window.emit_to("widget", "bongo-hit", paw);
+            }
+        }
+    });
+}
+
+// Shared by every platform: map a virtual key to a paw. Repeats are ignored while held.
 fn press(held: &mut [bool; 256], code: u32, down: bool) -> Option<Paw> {
     let slot = held.get_mut(code as usize)?;
     if std::mem::replace(slot, down) || !down {
@@ -35,59 +66,149 @@ fn press(held: &mut [bool; 256], code: u32, down: bool) -> Option<Paw> {
     }
 }
 
-thread_local! {
-    static HELD: RefCell<[bool; 256]> = const { RefCell::new([false; 256]) };
-    static OUTPUT: RefCell<Option<SyncSender<Paw>>> = const { RefCell::new(None) };
-}
+#[cfg(windows)]
+mod windows_hook {
+    use super::{forward, press, Paw, ACTIVE};
+    use crate::AppResult;
+    use std::{
+        cell::RefCell,
+        sync::{
+            atomic::Ordering,
+            mpsc::{sync_channel, SyncSender},
+        },
+        thread,
+    };
+    use tauri::WebviewWindow;
+    use windows::Win32::{
+        Foundation::{LPARAM, LRESULT, WPARAM},
+        System::LibraryLoader::GetModuleHandleW,
+        UI::WindowsAndMessaging::{
+            CallNextHookEx, GetMessageW, SetWindowsHookExW, UnhookWindowsHookEx, KBDLLHOOKSTRUCT,
+            MSG, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+        },
+    };
 
-unsafe extern "system" fn respond(code: i32, msg: WPARAM, data: LPARAM) -> LRESULT {
-    if code == 0 {
-        if ACTIVE.load(Ordering::Relaxed) {
-            let down = matches!(msg.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
-            if down || matches!(msg.0 as u32, WM_KEYUP | WM_SYSKEYUP) {
-                // WH_KEYBOARD_LL supplies this structure for HC_ACTION only.
-                let key = unsafe { (*(data.0 as *const KBDLLHOOKSTRUCT)).vkCode };
-                if let Some(paw) = HELD.with(|h| press(&mut h.borrow_mut(), key, down)) {
-                    OUTPUT.with(|tx| {
-                        if let Some(tx) = tx.borrow().as_ref() {
-                            let _ = tx.try_send(paw);
-                        }
-                    });
+    // Key state lives only on the message thread, for repeat suppression.
+    thread_local! {
+        static HELD: RefCell<[bool; 256]> = const { RefCell::new([false; 256]) };
+        static OUTPUT: RefCell<Option<SyncSender<Paw>>> = const { RefCell::new(None) };
+    }
+
+    unsafe extern "system" fn respond(code: i32, msg: WPARAM, data: LPARAM) -> LRESULT {
+        if code == 0 {
+            if ACTIVE.load(Ordering::Relaxed) {
+                let down = matches!(msg.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+                if down || matches!(msg.0 as u32, WM_KEYUP | WM_SYSKEYUP) {
+                    // WH_KEYBOARD_LL supplies this structure for HC_ACTION only.
+                    let key = unsafe { (*(data.0 as *const KBDLLHOOKSTRUCT)).vkCode };
+                    if let Some(paw) = HELD.with(|h| press(&mut h.borrow_mut(), key, down)) {
+                        OUTPUT.with(|tx| {
+                            if let Some(tx) = tx.borrow().as_ref() {
+                                let _ = tx.try_send(paw);
+                            }
+                        });
+                    }
+                }
+            } else {
+                HELD.with(|h| h.borrow_mut().fill(false));
+            }
+        }
+        // Never consume or change the foreground application's input.
+        unsafe { CallNextHookEx(None, code, msg, data) }
+    }
+
+    pub fn spawn_listener(window: WebviewWindow) -> AppResult<()> {
+        let (tx, rx) = sync_channel(32);
+        let (ready, result) = sync_channel(1);
+        thread::spawn(move || unsafe {
+            OUTPUT.with(|out| out.replace(Some(tx)));
+            let hook = GetModuleHandleW(None)
+                .and_then(|module| SetWindowsHookExW(WH_KEYBOARD_LL, Some(respond), Some(module.into()), 0));
+            match hook {
+                Err(err) => {
+                    let _ = ready.send(Err(err));
+                }
+                Ok(handle) => {
+                    let _ = ready.send(Ok(()));
+                    let mut msg = MSG::default();
+                    while GetMessageW(&mut msg, None, 0, 0).0 > 0 {}
+                    let _ = UnhookWindowsHookEx(handle);
                 }
             }
-        } else {
-            HELD.with(|h| h.borrow_mut().fill(false));
-        }
+        });
+        result.recv()??;
+        forward(window, rx);
+        Ok(())
     }
-    // Never consume or change the foreground application's input.
-    unsafe { CallNextHookEx(None, code, msg, data) }
 }
 
-pub fn start(window: WebviewWindow) -> crate::AppResult<()> {
-    let (tx, rx) = sync_channel(32);
-    let (ready, result) = sync_channel(1);
-    thread::spawn(move || unsafe {
-        OUTPUT.with(|out| out.replace(Some(tx)));
-        let hook = GetModuleHandleW(None)
-            .and_then(|module| SetWindowsHookExW(WH_KEYBOARD_LL, Some(respond), Some(module.into()), 0));
-        match hook {
-            Err(err) => { let _ = ready.send(Err(err)); }
-            Ok(handle) => {
-                let _ = ready.send(Ok(()));
-                let mut msg = MSG::default();
-                while GetMessageW(&mut msg, None, 0, 0).0 > 0 {}
-                let _ = UnhookWindowsHookEx(handle);
+#[cfg(windows)]
+use windows_hook::spawn_listener;
+
+#[cfg(target_os = "linux")]
+mod linux_keys {
+    use super::{forward, Paw, ACTIVE};
+    use crate::AppResult;
+    use std::{
+        collections::HashSet,
+        sync::{atomic::Ordering, mpsc::sync_channel},
+        thread,
+    };
+    use tauri::WebviewWindow;
+
+    // X11 only: rdev observes key events through XRecord. Failure leaves the widget
+    // usable (clicks and the tray still work) and only disables typing reactions.
+    pub fn spawn_listener(window: WebviewWindow) -> AppResult<()> {
+        let (tx, rx) = sync_channel::<Paw>(32);
+        forward(window, rx);
+        thread::spawn(move || {
+            let mut held = HashSet::new();
+            let listened = rdev::listen(move |event: rdev::Event| {
+                let (key, down) = match event.event_type {
+                    rdev::EventType::KeyPress(key) => (key, true),
+                    rdev::EventType::KeyRelease(key) => (key, false),
+                    _ => return,
+                };
+                if let Some(paw) = classify(&mut held, key, down) {
+                    if ACTIVE.load(Ordering::Relaxed) {
+                        let _ = tx.try_send(paw);
+                    }
+                }
+            });
+            if let Err(err) = listened {
+                eprintln!("bongoStonks: global typing reactions unavailable: {err:?}");
             }
+        });
+        Ok(())
+    }
+
+    fn classify(held: &mut HashSet<String>, key: rdev::Key, down: bool) -> Option<Paw> {
+        use rdev::Key::*;
+        let name = format!("{key:?}");
+        if !down {
+            held.remove(&name);
+            return None;
         }
-    });
-    result.recv()??;
-    thread::spawn(move || {
-        for paw in rx {
-            if ACTIVE.load(Ordering::Relaxed) {
-                let _ = window.emit_to("widget", "bongo-hit", paw);
+        if !held.insert(name) {
+            return None;
+        }
+        match key {
+            ShiftLeft | ShiftRight | ControlLeft | ControlRight | Alt | AltGr | MetaLeft | MetaRight => None,
+            Return | Space => Some(Paw::Both),
+            Tab | CapsLock | Escape | LeftArrow | BackQuote | Num1 | Num2 | Num3 | Num4 | Num5 | KeyQ | KeyW
+            | KeyE | KeyR | KeyT | KeyA | KeyS | KeyD | KeyF | KeyG | KeyZ | KeyX | KeyC | KeyV | KeyB => {
+                Some(Paw::Left)
             }
+            _ => Some(Paw::Right),
         }
-    });
+    }
+}
+
+#[cfg(target_os = "linux")]
+use linux_keys::spawn_listener;
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn spawn_listener(_window: WebviewWindow) -> AppResult<()> {
     Ok(())
 }
 

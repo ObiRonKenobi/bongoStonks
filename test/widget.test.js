@@ -15,6 +15,20 @@ test('both windows have the same WebView2 profile flags and local entry points',
   }
 });
 
+test('settings offers every character and the stats and update controls', () => {
+  const html = page('settings');
+  for (const value of ['cat', 'penguin', 'alligator', 'bear']) {
+    assert.match(html, new RegExp(`<option value="${value}">`));
+  }
+  for (const id of ['coatGroup', 'nowStats', 'bestStats', 'checkUpdate', 'download', 'updateStatus', 'reactionNote']) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+});
+
+test('the widget stat readout does not depend on a remote font or script', () => {
+  assert.doesNotMatch(page('widget'), /https?:\/\//);
+});
+
 test('all four instruments synthesize audio on both sides and respect mute', async t => {
   const { configureAudio, playSound } = await import('../src/audio.js');
   let notes = 0;

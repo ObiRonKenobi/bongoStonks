@@ -1,4 +1,7 @@
 import { playSound } from './audio.js';
+import { CHARACTER_ASSETS } from './characters.js';
+
+const $ = id => document.getElementById(id);
 
 // Animation reset timers
 let leftPawTimer = null;
@@ -49,30 +52,32 @@ const CAT_COATS = {
   },
 };
 
-// Cat SVG Coat Elements
-const catFurEls = document.querySelectorAll('.cat-fur');
-const catEarInnerEls = document.querySelectorAll('.cat-ear-inner');
-const catStripesEl = document.getElementById('catStripes');
-const catEyeFillEls = document.querySelectorAll('.cat-eye-fill');
-const catEyePupilEls = document.querySelectorAll('.cat-eye-pupil');
-const catWhiskerEls = document.querySelectorAll('.cat-whisker');
-const catMouthStrokeEls = document.querySelectorAll('.cat-mouth-stroke');
-const catToeBeanEls = document.querySelectorAll('.cat-toe-bean');
-const catCheekEls = document.querySelectorAll('.cat-cheek');
+// Stage elements that stay in the DOM. Their contents are swapped per character.
+const catHeadGroup = $('catHeadGroup');
+const leftPawUp = $('leftPawUp');
+const leftPawDown = $('leftPawDown');
+const rightPawUp = $('rightPawUp');
+const rightPawDown = $('rightPawDown');
+const leftBongo = $('leftBongo');
+const rightBongo = $('rightBongo');
+const leftRipple = $('leftRipple');
+const rightRipple = $('rightRipple');
+const particleLayer = $('particleLayer');
 
-// Interactive SVG Stage Elements
-const leftPawUp = document.getElementById('leftPawUp');
-const leftPawDown = document.getElementById('leftPawDown');
-const rightPawUp = document.getElementById('rightPawUp');
-const rightPawDown = document.getElementById('rightPawDown');
-const leftBongo = document.getElementById('leftBongo');
-const rightBongo = document.getElementById('rightBongo');
-const leftRipple = document.getElementById('leftRipple');
-const rightRipple = document.getElementById('rightRipple');
-const catHeadGroup = document.getElementById('catHeadGroup');
-const mouthIdle = document.getElementById('mouthIdle');
-const mouthExcited = document.getElementById('mouthExcited');
-const particleLayer = document.getElementById('particleLayer');
+// Built-in cat artwork, captured before any character replaces it.
+const CAT_PARTS = {
+  head: catHeadGroup.innerHTML,
+  leftPawUp: leftPawUp.innerHTML,
+  leftPawDown: leftPawDown.innerHTML,
+  rightPawUp: rightPawUp.innerHTML,
+  rightPawDown: rightPawDown.innerHTML,
+};
+
+let activeCharacter = 'cat';
+
+// Mouth nodes come from the active artwork, so they are looked up on each use.
+const mouthIdle = () => $('mouthIdle');
+const mouthExcited = () => $('mouthExcited');
 
 function spawnParticle(side) {
   if (!particleLayer) return;
@@ -98,46 +103,68 @@ function spawnParticle(side) {
   }, 680);
 }
 
+// Coats only apply to the built-in cat; other characters ignore them.
 export function applyCatCoat(coatKey) {
+  if (activeCharacter !== 'cat') return;
   const theme = CAT_COATS[coatKey] || CAT_COATS.white;
+  const each = (selector, fn) => document.querySelectorAll(selector).forEach(fn);
 
-  catFurEls.forEach((el) => {
+  each('.cat-fur', el => {
     el.setAttribute('fill', theme.fur);
     el.setAttribute('stroke', theme.stroke);
   });
+  each('.cat-ear-inner', el => el.setAttribute('fill', theme.earInner));
 
-  catEarInnerEls.forEach((el) => {
-    el.setAttribute('fill', theme.earInner);
-  });
-
-  if (catStripesEl) {
-    catStripesEl.setAttribute('stroke', theme.stripeColor);
-    catStripesEl.setAttribute('opacity', theme.stripeOpacity);
+  const stripes = $('catStripes');
+  if (stripes) {
+    stripes.setAttribute('stroke', theme.stripeColor);
+    stripes.setAttribute('opacity', theme.stripeOpacity);
   }
 
-  catEyeFillEls.forEach((el) => {
-    el.setAttribute('fill', theme.eyeFill);
-  });
+  each('.cat-eye-fill', el => el.setAttribute('fill', theme.eyeFill));
+  each('.cat-eye-pupil', el => el.classList.toggle('hidden', !theme.showPupil));
+  each('.cat-whisker', el => el.setAttribute('stroke', theme.whisker));
+  each('.cat-mouth-stroke', el => el.setAttribute('stroke', theme.mouthStroke));
+  each('.cat-toe-bean', el => el.setAttribute('fill', theme.toeBean));
+  each('.cat-cheek', el => el.setAttribute('opacity', theme.cheekOpacity));
+}
 
-  catEyePupilEls.forEach((el) => {
-    el.classList.toggle('hidden', !theme.showPupil);
-  });
+function swapArtwork(key) {
+  const parts = key === 'cat' ? CAT_PARTS : CHARACTER_ASSETS[key];
+  clearTimeout(leftPawTimer);
+  clearTimeout(rightPawTimer);
+  clearTimeout(headBobTimer);
+  clearTimeout(mouthTimer);
 
-  catWhiskerEls.forEach((el) => {
-    el.setAttribute('stroke', theme.whisker);
-  });
+  catHeadGroup.innerHTML = parts.head;
+  leftPawUp.innerHTML = parts.leftPawUp;
+  leftPawDown.innerHTML = parts.leftPawDown;
+  rightPawUp.innerHTML = parts.rightPawUp;
+  rightPawDown.innerHTML = parts.rightPawDown;
 
-  catMouthStrokeEls.forEach((el) => {
-    el.setAttribute('stroke', theme.mouthStroke);
-  });
+  // Return every element to its idle pose.
+  leftPawUp.classList.remove('hidden');
+  leftPawDown.classList.add('hidden');
+  rightPawUp.classList.remove('hidden');
+  rightPawDown.classList.add('hidden');
+  leftBongo.classList.remove('hit');
+  rightBongo.classList.remove('hit');
+  catHeadGroup.classList.remove('bob-left', 'bob-right', 'bob-both');
+  mouthIdle()?.classList.remove('hidden');
+  mouthExcited()?.classList.add('hidden');
 
-  catToeBeanEls.forEach((el) => {
-    el.setAttribute('fill', theme.toeBean);
-  });
+  activeCharacter = key;
+}
 
-  catCheekEls.forEach((el) => {
-    el.setAttribute('opacity', theme.cheekOpacity);
-  });
+/**
+ * Show the chosen character and apply the cat coat when relevant.
+ * @param {string} key 'cat' | 'penguin' | 'alligator' | 'bear'
+ * @param {string} coat 'white' | 'black' | 'orange'
+ */
+export function applyCharacter(key, coat) {
+  const next = key === 'cat' || key in CHARACTER_ASSETS ? key : 'cat';
+  if (next !== activeCharacter) swapArtwork(next);
+  applyCatCoat(coat);
 }
 
 export function triggerBongo(side) {
@@ -184,7 +211,7 @@ export function triggerBongo(side) {
     }, 105);
   }
 
-  // Head Bob & Excited Mouth (:D)
+  // Head Bob & Excited Mouth
   catHeadGroup.classList.remove('bob-left', 'bob-right', 'bob-both');
   catHeadGroup.classList.add(
     side === 'left' ? 'bob-left' : side === 'right' ? 'bob-right' : 'bob-both'
@@ -195,12 +222,12 @@ export function triggerBongo(side) {
     catHeadGroup.classList.remove('bob-left', 'bob-right', 'bob-both');
   }, 115);
 
-  mouthIdle.classList.add('hidden');
-  mouthExcited.classList.remove('hidden');
+  mouthIdle()?.classList.add('hidden');
+  mouthExcited()?.classList.remove('hidden');
 
   clearTimeout(mouthTimer);
   mouthTimer = setTimeout(() => {
-    mouthExcited.classList.add('hidden');
-    mouthIdle.classList.remove('hidden');
+    mouthExcited()?.classList.add('hidden');
+    mouthIdle()?.classList.remove('hidden');
   }, 170);
 }
