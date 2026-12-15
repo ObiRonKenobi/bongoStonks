@@ -37,6 +37,7 @@
         "height": 582,
         "minWidth": 350,
         "minHeight": 380,
+        "additionalBrowserArgs": "--autoplay-policy=no-user-gesture-required",
         "visible": false,
         "focus": false
       }
@@ -52,8 +53,7 @@
     "windows": {
       "webviewInstallMode": { "type": "embedBootstrapper", "silent": true },
       "nsis": {
-        "installMode": "currentUser",
-        "installerHooks": "installer-hooks.nsh"
+        "installMode": "currentUser"
       }
     }
   }

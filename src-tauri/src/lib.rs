@@ -111,7 +111,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open_settings(app.clone())))
         .plugin(tauri_plugin_store::Builder::default().build())
-        .plugin(tauri_plugin_autostart::Builder::new().build())
+        // Match the HKCU value removed by the NSIS uninstaller.
+        .plugin(tauri_plugin_autostart::Builder::new().app_name("bongoStonks").build())
         .manage(position::Moving::default())
         .invoke_handler(tauri::generate_handler![
             preferences, save_preferences, open_settings, quit, version, widget_ready,
