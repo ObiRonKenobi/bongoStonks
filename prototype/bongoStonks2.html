@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bongo Cat — rbyt3r.com</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Base smooth transitions */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    textarea {
+      user-select: text;
+    }
+
+    /* Bongo Cat SVG Animations */
+    .paw-group {
+      transform-box: fill-box;
+      transition: transform 0.055s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bongo-drum {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transition: transform 0.07s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .bongo-drum.hit {
+      transform: scale(1.07, 0.91) translateY(3px);
+    }
+
+    .cat-head-bob {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cat-head-bob.bob-left {
+      transform: translateY(3px) rotate(-2.5deg);
+    }
+
+    .cat-head-bob.bob-right {
+      transform: translateY(3px) rotate(2.5deg);
+    }
+
+    .cat-head-bob.bob-both {
+      transform: translateY(5px) scale(1.02, 0.97);
+    }
+
+    /* Impact Ripple Ring Animation */
+    @keyframes rippleOut {
+      0% {
+        transform: scale(0.4);
+        opacity: 0.9;
+        stroke-width: 6;
+      }
+      100% {
+        transform: scale(1.45);
+        opacity: 0;
+        stroke-width: 1;
+      }
+    }
+
+    .impact-ripple {
+      transform-box: fill-box;
+      transform-origin: center;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .impact-ripple.animate {
+      animation: rippleOut 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Floating Keycap / Note Particle */
+    @keyframes floatUpFade {
+      0% {
+        transform: translate(-50%, 0) scale(0.75) rotate(var(--rot, 0deg));
+        opacity: 0;
+      }
+      18% {
+        opacity: 1;
+        transform: translate(-50%, -18px) scale(1.05) rotate(var(--rot, 0deg));
+      }
+      100% {
+        transform: translate(-50%, -78px) scale(0.9) rotate(var(--rot-end, 8deg));
+        opacity: 0;
+      }
+    }
+
+    .particle {
+      position: absolute;
+      pointer-events: none;
+      animation: floatUpFade 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 20;
+    }
+
+    /* Eye Blink */
+    @keyframes blinkEyes {
+      0%, 96%, 100% { transform: scaleY(1); }
+      98% { transform: scaleY(0.1); }
+    }
+
+    .cat-eyes {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: blinkEyes 4.8s infinite;
+    }
+
+    /* Smooth Cat Coat Transitions */
+    .cat-fur,
+    .cat-ear-inner,
+    .cat-stripe,
+    .cat-eye-fill,
+    .cat-whisker,
+    .cat-mouth-stroke,
+    .cat-toe-bean {
+      transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.3);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      margin-top: -5px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-stone-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
+
+  <!-- Top Navigation / Header -->
+  <header class="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-amber-500/15 dark:bg-amber-400/15 border border-amber-500/30 flex items-center justify-center text-lg shadow-sm">
+        🐾
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none">Bongo Cat</h1>
+          <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border border-slate-300/60 dark:border-zinc-700/80">
+            rbyt3r.com
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 hidden sm:block">
+          Type anywhere on your keyboard or tap the bongos to jam
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Header Controls: Volume & Theme -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Volume Control -->
+      <div class="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 shadow-sm">
+        <button
+          id="muteBtn"
+          type="button"
+          title="Mute / Unmute"
+          aria-label="Toggle Mute"
+          class="text-slate-600 dark:text-zinc-300 hover:text-amber-500 dark:hover:text-amber-400 transition-colors p-0.5"
+        >
+          <!-- Speaker Icon (Unmuted) -->
+          <svg id="iconUnmuted" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <!-- Speaker Icon (Muted) -->
+          <svg id="iconMuted" class="w-4 h-4 hidden text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+        <input
+          id="volumeSlider"
+          type="range"
+          min="0"
+          max="1"
+          step="0.02"
+          value="0.75"
+          aria-label="Volume"
+          class="w-16 sm:w-20"
+        />
+      </div>
+
+      <!-- Theme Toggle -->
+      <button
+        id="themeToggle"
+        type="button"
+        title="Toggle Dark / Light Mode"
+        aria-label="Toggle Theme"
+        class="p-2 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-amber-500/50 hover:text-amber-500 transition-all shadow-sm"
+      >
+        <!-- Sun Icon (shown in dark mode) -->
+        <svg id="iconSun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5" />
+          <path stroke-linecap="round" d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+        </svg>
+        <!-- Moon Icon (shown in light mode) -->
+        <svg id="iconMoon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-4">
+
+    <!-- Cat Coat Selector & Instrument Bar -->
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <!-- Cat Coat Selector Pills -->
+        <div class="flex items-center gap-1.5 bg-white dark:bg-zinc-900 p-1.5 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-sm overflow-x-auto" role="radiogroup" aria-label="Cat Color Selector">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 px-2 hidden sm:inline">Cat</span>
+          <button data-coat="white" type="button" class="coat-btn flex-1 sm:flex-none flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm">
+            <span class="w-3 h-3 rounded-full bg-white border border-slate-400 inline-block"></span>
+            White
+          </button>
+          <button data-coat="black" type="button" class="coat-btn flex-1 sm:flex-none flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800">
+            <span class="w-3 h-3 rounded-full bg-zinc-900 border border-amber-400 inline-block"></span>
+            Black
+          </button>
+          <button data-coat="orange" type="button" class="coat-btn flex-1 sm:flex-none flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800">
+            <span class="w-3 h-3 rounded-full bg-orange-400 border border-orange-700 inline-block"></span>
+            Orange
+          </button>
+        </div>
+
+        <!-- Live Stats (Hits, WPM & Combo) -->
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <div class="flex items-center gap-3 bg-white dark:bg-zinc-900 px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-sm flex-1 sm:flex-none justify-around">
+            <div class="text-center">
+              <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 dark:text-zinc-500">Hits</div>
+              <div id="hitCounter" class="font-mono text-base font-bold text-amber-600 dark:text-amber-400 leading-tight">0</div>
+            </div>
+            <div class="w-px h-6 bg-slate-200 dark:bg-zinc-800"></div>
+            <div class="text-center">
+              <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 dark:text-zinc-500">WPM</div>
+              <div id="wpmCounter" class="font-mono text-base font-bold text-emerald-600 dark:text-emerald-400 leading-tight">0</div>
+            </div>
+            <div class="w-px h-6 bg-slate-200 dark:bg-zinc-800"></div>
+            <div class="text-center">
+              <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400 dark:text-zinc-500">Combo</div>
+              <div id="comboCounter" class="font-mono text-base font-bold text-fuchsia-600 dark:text-fuchsia-400 leading-tight">0x</div>
+            </div>
+          </div>
+          <button
+            id="resetStatsBtn"
+            type="button"
+            title="Reset Stats"
+            class="px-3 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-500 dark:text-zinc-400 hover:text-rose-500 dark:hover:text-rose-400 hover:border-rose-500/40 transition-colors shadow-sm"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Instrument Mode Pills -->
+      <div class="flex items-center gap-1.5 bg-white dark:bg-zinc-900 p-1.5 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-sm overflow-x-auto" role="tablist" aria-label="Instrument Mode">
+        <button data-mode="bongo" type="button" class="mode-btn flex-1 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-white shadow-sm">
+          🥁 Bongos
+        </button>
+        <button data-mode="rimshot" type="button" class="mode-btn flex-1 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800">
+          🪵 Rimshot
+        </button>
+        <button data-mode="synth" type="button" class="mode-btn flex-1 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800">
+          🎹 Retro Synth
+        </button>
+        <button data-mode="meow" type="button" class="mode-btn flex-1 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800">
+          🐱 Meow
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Bongo Cat Stage -->
+    <section
+      id="stageContainer"
+      class="relative w-full rounded-3xl bg-gradient-to-b from-amber-50/70 to-orange-50/40 dark:from-zinc-900 dark:to-zinc-900/70 border border-slate-200/90 dark:border-zinc-800 shadow-lg overflow-hidden select-none"
+    >
+      <!-- Subtle Background Grid Pattern -->
+      <div class="absolute inset-0 opacity-[0.04] dark:opacity-[0.06] pointer-events-none" style="background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+      <!-- Particle Overlay Layer -->
+      <div id="particleLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+      <!-- Key Hint Badges -->
+      <div class="absolute top-3 left-4 right-4 flex items-center justify-between pointer-events-none z-10">
+        <span class="font-mono text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/75 dark:bg-zinc-950/60 backdrop-blur-sm text-slate-500 dark:text-zinc-400 border border-slate-200/60 dark:border-zinc-800/80">
+          Left Keys → Left Paw
+        </span>
+        <span class="font-mono text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/75 dark:bg-zinc-950/60 backdrop-blur-sm text-slate-500 dark:text-zinc-400 border border-slate-200/60 dark:border-zinc-800/80 hidden sm:inline-block">
+          Space / Enter → Both Paws!
+        </span>
+        <span class="font-mono text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/75 dark:bg-zinc-950/60 backdrop-blur-sm text-slate-500 dark:text-zinc-400 border border-slate-200/60 dark:border-zinc-800/80">
+          Right Keys → Right Paw
+        </span>
+      </div>
+
+      <!-- Crisp Hand-Crafted SVG Bongo Cat -->
+      <div class="w-full max-w-2xl mx-auto pt-6 pb-2 px-2">
+        <svg id="bongoCatSvg" viewBox="0 0 640 370" class="w-full h-auto block drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="woodLeft" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#b45309" />
+              <stop offset="35%" stop-color="#d97706" />
+              <stop offset="75%" stop-color="#b45309" />
+              <stop offset="100%" stop-color="#78350f" />
+            </linearGradient>
+            <linearGradient id="woodRight" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#c2410c" />
+              <stop offset="35%" stop-color="#ea580c" />
+              <stop offset="75%" stop-color="#c2410c" />
+              <stop offset="100%" stop-color="#7c2d12" />
+            </linearGradient>
+            <linearGradient id="drumSkin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fef3c7" />
+              <stop offset="100%" stop-color="#fde68a" />
+            </linearGradient>
+          </defs>
+
+          <!-- ===== CAT BODY & HEAD (Behind Desk) ===== -->
+          <g id="catHeadGroup" class="cat-head-bob">
+            <!-- Soft Shadow behind body -->
+            <ellipse cx="320" cy="242" rx="115" ry="20" fill="rgba(0,0,0,0.08)" />
+
+            <!-- Cat Torso / Rounded Blob -->
+            <path
+              id="catBodyPath"
+              class="cat-fur"
+              d="M 215 245 C 210 170, 232 115, 250 92 L 260 54 C 263 44, 276 44, 282 54 L 302 82 C 314 79, 326 79, 338 82 L 358 54 C 364 44, 377 44, 380 54 L 390 92 C 408 115, 430 170, 425 245 Z"
+              fill="#ffffff"
+              stroke="#1e293b"
+              stroke-width="6"
+              stroke-linejoin="round"
+            />
+
+            <!-- Inner Ears (Warm Pink) -->
+            <path class="cat-ear-inner" d="M 263 82 L 269 60 L 285 78 Z" fill="#fda4af" />
+            <path class="cat-ear-inner" d="M 377 82 L 371 60 L 355 78 Z" fill="#fda4af" />
+
+            <!-- Forehead Stripes (Tabby Accent) -->
+            <path id="catStripes" class="cat-stripe" d="M 308 86 L 308 103 M 320 83 L 320 107 M 332 86 L 332 103" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" opacity="0.4" />
+
+            <!-- Rosy Cheeks -->
+            <ellipse class="cat-cheek" cx="268" cy="148" rx="13" ry="7" fill="#fda4af" opacity="0.55" />
+            <ellipse class="cat-cheek" cx="372" cy="148" rx="13" ry="7" fill="#fda4af" opacity="0.55" />
+
+            <!-- Eyes -->
+            <g class="cat-eyes">
+              <circle class="cat-eye-fill" cx="282" cy="130" r="9" fill="#1e293b" />
+              <circle class="cat-eye-pupil hidden" cx="282" cy="130" r="4.5" fill="#18181b" />
+              <circle cx="285" cy="127" r="2.8" fill="#ffffff" />
+              <circle class="cat-eye-fill" cx="358" cy="130" r="9" fill="#1e293b" />
+              <circle class="cat-eye-pupil hidden" cx="358" cy="130" r="4.5" fill="#18181b" />
+              <circle cx="361" cy="127" r="2.8" fill="#ffffff" />
+            </g>
+
+            <!-- Whiskers -->
+            <g class="cat-whisker" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round" opacity="0.75">
+              <path d="M 244 134 L 214 128" />
+              <path d="M 243 145 L 212 146" />
+              <path d="M 396 134 L 426 128" />
+              <path d="M 397 145 L 428 146" />
+            </g>
+
+            <!-- Mouth: Idle (:3) -->
+            <g id="mouthIdle">
+              <path class="cat-mouth-stroke" d="M 306 144 Q 313 153 320 144 Q 327 153 334 144" fill="none" stroke="#1e293b" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+
+            <!-- Mouth: Excited / Meow (:D) -->
+            <g id="mouthExcited" class="hidden">
+              <path class="cat-mouth-stroke" d="M 306 142 Q 313 149 320 142 Q 327 149 334 142" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+              <path class="cat-mouth-stroke" d="M 310 146 Q 320 164 330 146 Z" fill="#fb7185" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" />
+            </g>
+          </g>
+
+          <!-- ===== DESK SURFACE ===== -->
+          <g id="desk">
+            <path d="M 30 232 L 610 232 L 635 365 L 5 365 Z" class="fill-slate-200 dark:fill-zinc-800" stroke="#1e293b" stroke-width="5.5" stroke-linejoin="round" />
+            <line x1="30" y1="238" x2="610" y2="238" stroke="#ffffff" stroke-width="3" opacity="0.35" />
+          </g>
+
+          <!-- ===== LEFT BONGO (Larger, Lower Pitch - Hembra) ===== -->
+          <g id="leftBongo" class="bongo-drum" role="button" aria-label="Left Bongo Drum">
+            <!-- Shadow -->
+            <ellipse cx="222" cy="322" rx="74" ry="18" fill="rgba(0,0,0,0.18)" />
+            <!-- Wooden Shell -->
+            <path d="M 155 245 L 170 315 C 175 332, 269 332, 274 315 L 289 245 Z" fill="url(#woodLeft)" stroke="#1e293b" stroke-width="5.5" stroke-linejoin="round" />
+            <!-- Metal Hoop / Band -->
+            <path d="M 162 276 Q 222 296 282 276" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+            <path d="M 162 276 Q 222 296 282 276" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" />
+            <!-- Drum Head / Skin -->
+            <ellipse cx="222" cy="245" rx="68" ry="27" fill="url(#drumSkin)" stroke="#1e293b" stroke-width="5.5" />
+            <!-- Inner Rim Highlight -->
+            <ellipse cx="222" cy="245" rx="58" ry="21" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.45" />
+            <!-- Impact Ripple -->
+            <ellipse id="leftRipple" cx="222" cy="245" rx="52" ry="19" fill="none" stroke="#f59e0b" class="impact-ripple" />
+          </g>
+
+          <!-- ===== RIGHT BONGO (Smaller, Higher Pitch - Macho) ===== -->
+          <g id="rightBongo" class="bongo-drum" role="button" aria-label="Right Bongo Drum">
+            <!-- Shadow -->
+            <ellipse cx="418" cy="318" rx="64" ry="16" fill="rgba(0,0,0,0.18)" />
+            <!-- Wooden Shell -->
+            <path d="M 361 248 L 374 312 C 378 327, 458 327, 462 312 L 475 248 Z" fill="url(#woodRight)" stroke="#1e293b" stroke-width="5.5" stroke-linejoin="round" />
+            <!-- Metal Hoop / Band -->
+            <path d="M 367 276 Q 418 294 469 276" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+            <path d="M 367 276 Q 418 294 469 276" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" />
+            <!-- Drum Head / Skin -->
+            <ellipse cx="418" cy="248" rx="58" ry="23" fill="url(#drumSkin)" stroke="#1e293b" stroke-width="5.5" />
+            <!-- Inner Rim Highlight -->
+            <ellipse cx="418" cy="248" rx="49" ry="17.5" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.45" />
+            <!-- Impact Ripple -->
+            <ellipse id="rightRipple" cx="418" cy="248" rx="44" ry="16" fill="none" stroke="#fb923c" class="impact-ripple" />
+          </g>
+
+          <!-- Bongo Center Connector Bridge -->
+          <rect x="285" y="264" width="70" height="14" rx="5" fill="#78350f" stroke="#1e293b" stroke-width="4" />
+
+          <!-- ===== LEFT PAW ===== -->
+          <!-- Idle / Raised State -->
+          <g id="leftPawUp" class="paw-group">
+            <path
+              class="cat-fur"
+              d="M 220 202 C 194 184, 178 152, 198 136 C 216 122, 240 144, 244 174 C 246 188, 238 206, 220 202 Z"
+              fill="#ffffff"
+              stroke="#1e293b"
+              stroke-width="5.5"
+              stroke-linejoin="round"
+            />
+            <!-- Cute Pink Toe Beans -->
+            <ellipse class="cat-toe-bean" cx="206" cy="153" rx="6" ry="5" fill="#fda4af" />
+            <circle class="cat-toe-bean" cx="197" cy="144" r="3" fill="#fda4af" />
+            <circle class="cat-toe-bean" cx="207" cy="140" r="3" fill="#fda4af" />
+            <circle class="cat-toe-bean" cx="216" cy="145" r="3" fill="#fda4af" />
+          </g>
+
+          <!-- Smacking / Down State -->
+          <g id="leftPawDown" class="paw-group hidden">
+            <path
+              class="cat-fur"
+              d="M 232 204 C 206 208, 192 232, 206 248 C 219 262, 246 254, 250 232 C 253 216, 246 202, 232 204 Z"
+              fill="#ffffff"
+              stroke="#1e293b"
+              stroke-width="5.5"
+              stroke-linejoin="round"
+            />
+            <!-- Motion Lines -->
+            <path d="M 184 218 L 194 226 M 180 236 L 192 238" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+          </g>
+
+          <!-- ===== RIGHT PAW ===== -->
+          <!-- Idle / Raised State -->
+          <g id="rightPawUp" class="paw-group">
+            <path
+              class="cat-fur"
+              d="M 420 202 C 446 184, 462 152, 442 136 C 424 122, 400 144, 396 174 C 394 188, 402 206, 420 202 Z"
+              fill="#ffffff"
+              stroke="#1e293b"
+              stroke-width="5.5"
+              stroke-linejoin="round"
+            />
+            <!-- Cute Pink Toe Beans -->
+            <ellipse class="cat-toe-bean" cx="434" cy="153" rx="6" ry="5" fill="#fda4af" />
+            <circle class="cat-toe-bean" cx="443" cy="144" r="3" fill="#fda4af" />
+            <circle class="cat-toe-bean" cx="433" cy="140" r="3" fill="#fda4af" />
+            <circle class="cat-toe-bean" cx="424" cy="145" r="3" fill="#fda4af" />
+          </g>
+
+          <!-- Smacking / Down State -->
+          <g id="rightPawDown" class="paw-group hidden">
+            <path
+              class="cat-fur"
+              d="M 408 204 C 434 208, 448 232, 434 248 C 421 262, 394 254, 390 232 C 387 216, 394 202, 408 204 Z"
+              fill="#ffffff"
+              stroke="#1e293b"
+              stroke-width="5.5"
+              stroke-linejoin="round"
+            />
+            <!-- Motion Lines -->
+            <path d="M 456 218 L 446 226 M 460 236 L 448 238" stroke="#fb923c" stroke-width="3.5" stroke-linecap="round" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Mobile Touch Pad Buttons (Extra easy tapping on small screens) -->
+      <div class="grid grid-cols-2 gap-2 px-4 pb-4 sm:hidden">
+        <button id="mobileLeftBtn" type="button" class="py-3 rounded-2xl bg-amber-500/15 active:bg-amber-500/30 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold text-sm transition-colors">
+          Tap Left Bongo
+        </button>
+        <button id="mobileRightBtn" type="button" class="py-3 rounded-2xl bg-orange-500/15 active:bg-orange-500/30 border border-orange-500/30 text-orange-700 dark:text-orange-300 font-bold text-sm transition-colors">
+          Tap Right Bongo
+        </button>
+      </div>
+    </section>
+
+    <!-- Typing Scratchpad -->
+    <section class="w-full rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-sm p-4 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <label for="scratchpad" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-2">
+          <span>Typing Scratchpad</span>
+          <span class="font-normal normal-case text-slate-400 dark:text-zinc-500 hidden sm:inline">— optional, keyboard works globally!</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <button id="copyTextBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-amber-500 hover:text-white transition-colors">
+            Copy
+          </button>
+          <button id="clearTextBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-rose-500 hover:text-white transition-colors">
+            Clear
+          </button>
+        </div>
+      </div>
+      <textarea
+        id="scratchpad"
+        rows="3"
+        placeholder="Start typing a sentence here (or anywhere on the page) to jam with Bongo Cat..."
+        class="w-full rounded-2xl bg-stone-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 p-3.5 text-sm sm:text-base text-slate-800 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 resize-none transition-all"
+      ></textarea>
+    </section>
+  </main>
+
+  <!-- Toast Notification (Replaces alert()) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Copied to clipboard!
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * BONGO CAT AUDIO & INTERACTION ENGINE — rbyt3r.com
+     * 100% client-side Web Audio API synthesis (zero external audio files).
+     * =========================================================================
+     */
+
+    (function () {
+      // --- State ---
+      let audioCtx = null;
+      let masterGain = null;
+      let currentMode = 'bongo'; // 'bongo' | 'rimshot' | 'synth' | 'meow'
+      let isMuted = false;
+      let volume = 0.75;
+      let hitCount = 0;
+      let comboCount = 0;
+      let comboTimer = null;
+      let toastTimer = null;
+
+      // Rolling timestamps for WPM calculation (last 10 seconds)
+      let keyTimestamps = [];
+
+      // Animation reset timers
+      let leftPawTimer = null;
+      let rightPawTimer = null;
+      let headBobTimer = null;
+      let mouthTimer = null;
+
+      // Cat Coat Themes (White, Black, Orange)
+      const CAT_COATS = {
+        white: {
+          fur: '#ffffff',
+          stroke: '#1e293b',
+          earInner: '#fda4af',
+          stripeColor: '#cbd5e1',
+          stripeOpacity: '0.35',
+          eyeFill: '#1e293b',
+          showPupil: false,
+          whisker: '#1e293b',
+          mouthStroke: '#1e293b',
+          toeBean: '#fda4af',
+          cheekOpacity: '0.55',
+        },
+        black: {
+          fur: '#1f2937',
+          stroke: '#64748b', // Subtle slate outline so Black Cat pops in both dark & light modes
+          earInner: '#f472b6',
+          stripeColor: '#374151',
+          stripeOpacity: '0.25',
+          eyeFill: '#fbbf24', // Bright golden-amber eyes
+          showPupil: true,
+          whisker: '#94a3b8',
+          mouthStroke: '#e2e8f0',
+          toeBean: '#f472b6',
+          cheekOpacity: '0.35',
+        },
+        orange: {
+          fur: '#fb923c',
+          stroke: '#7c2d12',
+          earInner: '#fed7aa',
+          stripeColor: '#c2410c', // Classic ginger tabby forehead stripes
+          stripeOpacity: '0.9',
+          eyeFill: '#1e293b',
+          showPupil: false,
+          whisker: '#7c2d12',
+          mouthStroke: '#431407',
+          toeBean: '#fda4af',
+          cheekOpacity: '0.45',
+        },
+      };
+
+      // Left-hand QWERTY key codes (everything else maps to right paw; Space/Enter = both)
+      const LEFT_HAND_KEYS = new Set([
+        'Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
+        'Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT',
+        'CapsLock', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG',
+        'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB',
+        'ArrowLeft', 'Escape',
+      ]);
+
+      // Ignore pure modifier keys so shortcuts don't trigger accidental hits
+      const IGNORED_KEYS = new Set([
+        'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+        'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight',
+      ]);
+
+      // Pentatonic pitch multipliers so typing sounds musical
+      const PENTATONIC_RATIOS = [1.0, 1.06, 1.125, 1.18, 1.25, 1.33, 1.5];
+
+      // --- DOM Elements ---
+      const htmlEl = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const muteBtn = document.getElementById('muteBtn');
+      const iconUnmuted = document.getElementById('iconUnmuted');
+      const iconMuted = document.getElementById('iconMuted');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const coatButtons = document.querySelectorAll('.coat-btn');
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      const hitCounterEl = document.getElementById('hitCounter');
+      const wpmCounterEl = document.getElementById('wpmCounter');
+      const comboCounterEl = document.getElementById('comboCounter');
+      const resetStatsBtn = document.getElementById('resetStatsBtn');
+
+      // Cat SVG Coat Elements
+      const catFurEls = document.querySelectorAll('.cat-fur');
+      const catEarInnerEls = document.querySelectorAll('.cat-ear-inner');
+      const catStripesEl = document.getElementById('catStripes');
+      const catEyeFillEls = document.querySelectorAll('.cat-eye-fill');
+      const catEyePupilEls = document.querySelectorAll('.cat-eye-pupil');
+      const catWhiskerEls = document.querySelectorAll('.cat-whisker');
+      const catMouthStrokeEls = document.querySelectorAll('.cat-mouth-stroke');
+      const catToeBeanEls = document.querySelectorAll('.cat-toe-bean');
+      const catCheekEls = document.querySelectorAll('.cat-cheek');
+
+      // Interactive SVG Stage Elements
+      const leftPawUp = document.getElementById('leftPawUp');
+      const leftPawDown = document.getElementById('leftPawDown');
+      const rightPawUp = document.getElementById('rightPawUp');
+      const rightPawDown = document.getElementById('rightPawDown');
+      const leftBongo = document.getElementById('leftBongo');
+      const rightBongo = document.getElementById('rightBongo');
+      const leftRipple = document.getElementById('leftRipple');
+      const rightRipple = document.getElementById('rightRipple');
+      const catHeadGroup = document.getElementById('catHeadGroup');
+      const mouthIdle = document.getElementById('mouthIdle');
+      const mouthExcited = document.getElementById('mouthExcited');
+      const particleLayer = document.getElementById('particleLayer');
+
+      // Mobile & Scratchpad Elements
+      const mobileLeftBtn = document.getElementById('mobileLeftBtn');
+      const mobileRightBtn = document.getElementById('mobileRightBtn');
+      const scratchpad = document.getElementById('scratchpad');
+      const copyTextBtn = document.getElementById('copyTextBtn');
+      const clearTextBtn = document.getElementById('clearTextBtn');
+      const toastEl = document.getElementById('toast');
+
+      /**
+       * Show a brief non-blocking toast message.
+       * @param {string} message
+       */
+      function showToast(message) {
+        if (!toastEl) return;
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 1800);
+      }
+
+      /**
+       * Lazily initialize or resume the Web Audio API context on first user gesture.
+       */
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            audioCtx = new AudioContextClass();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = isMuted ? 0 : volume;
+            masterGain.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      /**
+       * Deterministically map a keyCode to a musical pitch multiplier.
+       * @param {string} keyCode
+       * @returns {number}
+       */
+      function getPitchMultiplier(keyCode) {
+        if (!keyCode) return 1.0;
+        let hash = 0;
+        for (let i = 0; i < keyCode.length; i++) {
+          hash = (hash * 31 + keyCode.charCodeAt(i)) | 0;
+        }
+        return PENTATONIC_RATIOS[Math.abs(hash) % PENTATONIC_RATIOS.length];
+      }
+
+      /**
+       * Synthesize instrument sounds via Web Audio API.
+       * @param {'left' | 'right'} side
+       * @param {string} keyCode
+       */
+      function playSound(side, keyCode = '') {
+        if (isMuted || volume <= 0) return;
+        const ctx = ensureAudio();
+        if (!ctx || !masterGain) return;
+
+        const now = ctx.currentTime;
+        const pitchMult = getPitchMultiplier(keyCode);
+        const isLeft = side === 'left';
+
+        if (currentMode === 'bongo') {
+          // Warm acoustic bongo membrane (Hembra = lower left, Macho = higher right)
+          const baseFreq = (isLeft ? 190 : 305) * (0.94 + (pitchMult - 1) * 0.25);
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * 1.65, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq, now + 0.045);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.82, now + 0.22);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.85, now + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.25);
+
+          // Crisp slap transient (filtered noise burst)
+          const bufferSize = Math.floor(ctx.sampleRate * 0.035);
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = isLeft ? 1100 : 1850;
+          filter.Q.value = 1.4;
+
+          const noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.32, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(masterGain);
+          noise.start(now);
+        } else if (currentMode === 'rimshot') {
+          // Crisp woody clave / rimshot click
+          const baseFreq = (isLeft ? 620 : 940) * (0.95 + (pitchMult - 1) * 0.2);
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(baseFreq * 1.2, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq, now + 0.015);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.75, now + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (currentMode === 'synth') {
+          // Chiptune pentatonic retro synth
+          const baseFreq = (isLeft ? 261.63 : 392.0) * pitchMult;
+
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = isLeft ? 'square' : 'sawtooth';
+          osc.frequency.setValueAtTime(baseFreq, now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2200, now);
+          filter.frequency.exponentialRampToValueAtTime(480, now + 0.16);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.35, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (currentMode === 'meow') {
+          // Playful formant-swept cat meow
+          const startFreq = (isLeft ? 480 : 620) * (0.92 + (pitchMult - 1) * 0.25);
+
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(startFreq * 0.85, now);
+          osc.frequency.exponentialRampToValueAtTime(startFreq * 1.32, now + 0.065);
+          osc.frequency.exponentialRampToValueAtTime(startFreq * 0.72, now + 0.23);
+
+          filter.type = 'bandpass';
+          filter.Q.value = 3.2;
+          filter.frequency.setValueAtTime(900, now);
+          filter.frequency.exponentialRampToValueAtTime(2100, now + 0.07);
+          filter.frequency.exponentialRampToValueAtTime(850, now + 0.23);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.55, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      }
+
+      /**
+       * Spawn a floating keycap / musical note particle above the struck bongo.
+       * @param {'left' | 'right'} side
+       * @param {string} label
+       */
+      function spawnParticle(side, label = '') {
+        if (!particleLayer) return;
+
+        const el = document.createElement('span');
+        const notes = ['♪', '♫', '♬', '✦'];
+        const text = label || notes[Math.floor(Math.random() * notes.length)];
+        const jitterX = (Math.random() - 0.5) * 10;
+        const baseX = side === 'left' ? 35 : 65;
+        const rot = Math.round((Math.random() - 0.5) * 16);
+        const rotEnd = rot + Math.round((Math.random() - 0.5) * 18);
+
+        el.className = 'particle font-mono text-xs sm:text-sm font-bold px-2 py-0.5 rounded-lg bg-amber-500/90 text-white shadow-md';
+        el.textContent = text;
+        el.style.left = `${baseX + jitterX}%`;
+        el.style.top = '58%';
+        el.style.setProperty('--rot', `${rot}deg`);
+        el.style.setProperty('--rot-end', `${rotEnd}deg`);
+
+        particleLayer.appendChild(el);
+        setTimeout(() => {
+          el.remove();
+        }, 680);
+      }
+
+      /**
+       * Apply a cat coat theme ('white' | 'black' | 'orange') to the SVG and persist it.
+       * @param {string} coatKey
+       */
+      function applyCatCoat(coatKey) {
+        const theme = CAT_COATS[coatKey] || CAT_COATS.white;
+
+        catFurEls.forEach((el) => {
+          el.setAttribute('fill', theme.fur);
+          el.setAttribute('stroke', theme.stroke);
+        });
+
+        catEarInnerEls.forEach((el) => {
+          el.setAttribute('fill', theme.earInner);
+        });
+
+        if (catStripesEl) {
+          catStripesEl.setAttribute('stroke', theme.stripeColor);
+          catStripesEl.setAttribute('opacity', theme.stripeOpacity);
+        }
+
+        catEyeFillEls.forEach((el) => {
+          el.setAttribute('fill', theme.eyeFill);
+        });
+
+        catEyePupilEls.forEach((el) => {
+          el.classList.toggle('hidden', !theme.showPupil);
+        });
+
+        catWhiskerEls.forEach((el) => {
+          el.setAttribute('stroke', theme.whisker);
+        });
+
+        catMouthStrokeEls.forEach((el) => {
+          el.setAttribute('stroke', theme.mouthStroke);
+        });
+
+        catToeBeanEls.forEach((el) => {
+          el.setAttribute('fill', theme.toeBean);
+        });
+
+        catCheekEls.forEach((el) => {
+          el.setAttribute('opacity', theme.cheekOpacity);
+        });
+
+        // Update active button state
+        coatButtons.forEach((btn) => {
+          const isActive = btn.dataset.coat === coatKey;
+          btn.classList.toggle('bg-slate-900', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('dark:bg-white', isActive);
+          btn.classList.toggle('dark:text-zinc-900', isActive);
+          btn.classList.toggle('shadow-sm', isActive);
+          btn.classList.toggle('text-slate-600', !isActive);
+          btn.classList.toggle('dark:text-zinc-400', !isActive);
+          btn.setAttribute('aria-checked', String(isActive));
+        });
+
+        try {
+          localStorage.setItem('bongoCatCoat', coatKey);
+        } catch (err) {
+          // Ignore storage errors in private/restricted iframes
+        }
+      }
+
+      /**
+       * Switch instrument mode and update UI pills.
+       * @param {string} mode
+       */
+      function setMode(mode) {
+        currentMode = mode;
+        modeButtons.forEach((btn) => {
+          const isActive = btn.dataset.mode === mode;
+          btn.classList.toggle('bg-amber-500', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('shadow-sm', isActive);
+          btn.classList.toggle('text-slate-600', !isActive);
+          btn.classList.toggle('dark:text-zinc-400', !isActive);
+          btn.setAttribute('aria-selected', String(isActive));
+        });
+
+        try {
+          localStorage.setItem('bongoCatMode', mode);
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      /**
+       * Recalculate rolling WPM over the last 10 seconds.
+       */
+      function updateWpm() {
+        const now = Date.now();
+        const windowMs = 10000;
+        keyTimestamps = keyTimestamps.filter((ts) => now - ts <= windowMs);
+
+        if (keyTimestamps.length < 2) {
+          wpmCounterEl.textContent = '0';
+          return;
+        }
+
+        const elapsedMin = Math.max((now - keyTimestamps[0]) / 60000, 1 / 60);
+        const wpm = Math.round((keyTimestamps.length / 5) / elapsedMin);
+        wpmCounterEl.textContent = String(Math.min(wpm, 300));
+      }
+
+      /**
+       * Trigger a bongo hit animation, sound, and stat update.
+       * @param {'left' | 'right' | 'both'} side
+       * @param {string} keyCode
+       * @param {string} displayLabel
+       */
+      function triggerBongo(side, keyCode = '', displayLabel = '') {
+        hitCount += side === 'both' ? 2 : 1;
+        comboCount += 1;
+        keyTimestamps.push(Date.now());
+
+        hitCounterEl.textContent = hitCount.toLocaleString();
+        comboCounterEl.textContent = `${comboCount}x`;
+        updateWpm();
+
+        // Reset combo if player pauses for > 1.6s
+        clearTimeout(comboTimer);
+        comboTimer = setTimeout(() => {
+          comboCount = 0;
+          comboCounterEl.textContent = '0x';
+        }, 1600);
+
+        // Animate Left Paw & Left Bongo
+        if (side === 'left' || side === 'both') {
+          playSound('left', keyCode);
+
+          leftPawUp.classList.add('hidden');
+          leftPawDown.classList.remove('hidden');
+          leftBongo.classList.add('hit');
+
+          leftRipple.classList.remove('animate');
+          void leftRipple.offsetWidth; // force reflow
+          leftRipple.classList.add('animate');
+
+          spawnParticle('left', side === 'both' ? (displayLabel || 'SPACE') : displayLabel);
+
+          clearTimeout(leftPawTimer);
+          leftPawTimer = setTimeout(() => {
+            leftPawDown.classList.add('hidden');
+            leftPawUp.classList.remove('hidden');
+            leftBongo.classList.remove('hit');
+          }, 105);
+        }
+
+        // Animate Right Paw & Right Bongo
+        if (side === 'right' || side === 'both') {
+          playSound('right', keyCode);
+
+          rightPawUp.classList.add('hidden');
+          rightPawDown.classList.remove('hidden');
+          rightBongo.classList.add('hit');
+
+          rightRipple.classList.remove('animate');
+          void rightRipple.offsetWidth; // force reflow
+          rightRipple.classList.add('animate');
+
+          spawnParticle('right', side === 'both' ? '' : displayLabel);
+
+          clearTimeout(rightPawTimer);
+          rightPawTimer = setTimeout(() => {
+            rightPawDown.classList.add('hidden');
+            rightPawUp.classList.remove('hidden');
+            rightBongo.classList.remove('hit');
+          }, 105);
+        }
+
+        // Head Bob & Excited Mouth (:D)
+        catHeadGroup.classList.remove('bob-left', 'bob-right', 'bob-both');
+        catHeadGroup.classList.add(
+          side === 'left' ? 'bob-left' : side === 'right' ? 'bob-right' : 'bob-both'
+        );
+
+        clearTimeout(headBobTimer);
+        headBobTimer = setTimeout(() => {
+          catHeadGroup.classList.remove('bob-left', 'bob-right', 'bob-both');
+        }, 115);
+
+        mouthIdle.classList.add('hidden');
+        mouthExcited.classList.remove('hidden');
+
+        clearTimeout(mouthTimer);
+        mouthTimer = setTimeout(() => {
+          mouthExcited.classList.add('hidden');
+          mouthIdle.classList.remove('hidden');
+        }, 170);
+      }
+
+      /**
+       * Format a friendly short label for floating key particles.
+       * @param {KeyboardEvent} e
+       * @returns {string}
+       */
+      function formatKeyLabel(e) {
+        if (e.code === 'Space') return 'SPACE';
+        if (e.code === 'Enter') return 'ENTER';
+        if (e.code === 'Backspace') return '⌫';
+        if (e.code === 'Tab') return 'TAB';
+        if (e.key && e.key.length === 1) return e.key.toUpperCase();
+        return '';
+      }
+
+      // --- Event Listeners ---
+
+      // Global Keyboard Listener
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat || IGNORED_KEYS.has(e.code)) return;
+        // Don't hijack browser shortcuts like Ctrl+C / Cmd+R
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        // Prevent Space from scrolling page when not typing in the scratchpad
+        if (e.code === 'Space' && document.activeElement !== scratchpad) {
+          e.preventDefault();
+        }
+
+        const label = formatKeyLabel(e);
+
+        if (e.code === 'Space' || e.code === 'Enter') {
+          triggerBongo('both', e.code, label);
+        } else if (LEFT_HAND_KEYS.has(e.code)) {
+          triggerBongo('left', e.code, label);
+        } else {
+          triggerBongo('right', e.code, label);
+        }
+      });
+
+      // Pointer / Touch Listeners on SVG Bongos & Mobile Pads
+      leftBongo.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        triggerBongo('left', 'TapLeft', '');
+      });
+
+      rightBongo.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        triggerBongo('right', 'TapRight', '');
+      });
+
+      mobileLeftBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        triggerBongo('left', 'TapLeft', '');
+      });
+
+      mobileRightBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        triggerBongo('right', 'TapRight', '');
+      });
+
+      // Cat Coat Buttons
+      coatButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyCatCoat(btn.dataset.coat);
+          ensureAudio();
+        });
+      });
+
+      // Instrument Mode Buttons
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setMode(btn.dataset.mode);
+          ensureAudio();
+          triggerBongo('right', 'Preview', '');
+        });
+      });
+
+      // Volume & Mute Controls
+      function syncVolumeUI() {
+        const effectivelyMuted = isMuted || volume === 0;
+        iconUnmuted.classList.toggle('hidden', effectivelyMuted);
+        iconMuted.classList.toggle('hidden', !effectivelyMuted);
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(effectivelyMuted ? 0 : volume, audioCtx.currentTime, 0.015);
+        }
+      }
+
+      muteBtn.addEventListener('click', () => {
+        isMuted = !isMuted;
+        syncVolumeUI();
+      });
+
+      volumeSlider.addEventListener('input', (e) => {
+        volume = parseFloat(e.target.value);
+        if (volume > 0 && isMuted) {
+          isMuted = false;
+        }
+        syncVolumeUI();
+      });
+
+      // Dark / Light Theme Toggle
+      themeToggle.addEventListener('click', () => {
+        const isDark = htmlEl.classList.toggle('dark');
+        try {
+          localStorage.setItem('bongoCatTheme', isDark ? 'dark' : 'light');
+        } catch (err) {
+          // Ignore storage errors
+        }
+      });
+
+      // Reset Stats Button
+      resetStatsBtn.addEventListener('click', () => {
+        hitCount = 0;
+        comboCount = 0;
+        keyTimestamps = [];
+        hitCounterEl.textContent = '0';
+        wpmCounterEl.textContent = '0';
+        comboCounterEl.textContent = '0x';
+        showToast('Stats reset!');
+      });
+
+      // Scratchpad Copy & Clear Buttons (using execCommand for iFrame compatibility)
+      copyTextBtn.addEventListener('click', () => {
+        if (!scratchpad.value.trim()) {
+          showToast('Nothing to copy yet!');
+          return;
+        }
+        scratchpad.select();
+        scratchpad.setSelectionRange(0, scratchpad.value.length);
+        try {
+          document.execCommand('copy');
+          showToast('Copied to clipboard!');
+        } catch (err) {
+          showToast('Could not copy text');
+        }
+      });
+
+      clearTextBtn.addEventListener('click', () => {
+        scratchpad.value = '';
+        scratchpad.focus();
+        showToast('Scratchpad cleared');
+      });
+
+      // Smoothly decay WPM when user stops typing
+      setInterval(updateWpm, 1000);
+
+      // --- Restore Saved Preferences on Load ---
+      try {
+        const savedTheme = localStorage.getItem('bongoCatTheme');
+        if (savedTheme === 'light') {
+          htmlEl.classList.remove('dark');
+        } else if (savedTheme === 'dark') {
+          htmlEl.classList.add('dark');
+        }
+
+        const savedCoat = localStorage.getItem('bongoCatCoat');
+        if (savedCoat && CAT_COATS[savedCoat]) {
+          applyCatCoat(savedCoat);
+        }
+
+        const savedMode = localStorage.getItem('bongoCatMode');
+        if (savedMode) {
+          setMode(savedMode);
+        }
+      } catch (err) {
+        // Fallback to defaults if localStorage is unavailable
+      }
+    })();
+  </script>
+</body>
+</html>
