@@ -1,0 +1,28 @@
+name: Port prototype
+on: push
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node port.mjs
+      - run: node --check src/cat.js
+      - run: node --check src/audio.js
+      - run: npm install --ignore-scripts
+      - run: npm run tauri icon src-tauri/icon.svg -o src-tauri/icons
+      - run: cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: port
+          path: |
+            package-lock.json
+            src/
+            src-tauri/Cargo.lock
+            src-tauri/icon.svg
+            src-tauri/icons/icon.ico
+            src-tauri/icons/icon.png
