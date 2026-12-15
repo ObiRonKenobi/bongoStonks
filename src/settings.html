@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>bongoStonks · Settings</title>
+  <link rel="stylesheet" href="./styles/settings.css">
+  <script type="module" src="./settings.js"></script>
+</head>
+<body>
+  <header><strong>bongoStonks</strong><span id="version"></span></header>
+  <form id="preferences">
+    <fieldset>
+      <legend>Appearance</legend>
+      <div role="radiogroup" aria-label="Cat color" class="coats">
+        <label><input type="radio" name="coat" value="white"><i></i>White</label>
+        <label><input type="radio" name="coat" value="black"><i></i>Black</label>
+        <label><input type="radio" name="coat" value="orange"><i></i>Orange</label>
+      </div>
+      <label>Dark theme <input type="checkbox" name="dark"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Sound</legend>
+      <label>Instrument
+        <select name="mode">
+          <option value="bongo">Bongos</option>
+          <option value="rimshot">Rimshot</option>
+          <option value="synth">Retro Synth</option>
+          <option value="meow">Meow</option>
+        </select>
+      </label>
+      <div class="row">
+        <label>Volume <input type="range" name="volume" min="0" max="1" step="0.01"></label>
+        <label>Mute <input type="checkbox" name="muted"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Widget</legend>
+      <label>Show cat <input type="checkbox" name="visible"></label>
+      <label>Show hits, estimated WPM and combo <input type="checkbox" name="stats"></label>
+      <div class="row">
+        <button type="button" id="move">Move widget</button>
+        <button type="button" id="reset">Reset position</button>
+      </div>
+    </fieldset>
+    <label>Start with Windows <input type="checkbox" name="startup"></label>
+  </form>
+  <p>While visible, the cat reacts to typing across apps. No keys are saved or sent. Hide the cat to pause.</p>
+  <div role="alert" id="error"></div>
+  <footer><a href="https://rbyt3r.com" inert>rbyt3r.com</a><button id="quit">Quit bongoStonks</button></footer>
+</body>
+</html>

@@ -1,0 +1,52 @@
+:root {
+  color-scheme: light dark;
+  font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+  background: light-dark(#f6f4f0, #18181b);
+  color: light-dark(#27272a, #fafafa);
+  accent-color: light-dark(#a64205, #ffb44a);
+  --border: light-dark(#dedad4, #414145);
+  --surface: light-dark(white, #242427);
+}
+body { max-width: 530px; margin: 0 auto; padding: 16px 20px; }
+header, footer, .row, label, .coats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+header { font-size: 19px; letter-spacing: -0.6px; margin-bottom: 10px; }
+header span, footer a, p { font-size: 12px; opacity: .78; color: inherit; letter-spacing: normal; }
+form { display: grid; gap: 10px; }
+fieldset {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+  margin: 0;
+  padding: 8px 12px 12px;
+  min-width: 0;
+}
+legend { font-weight: 650; font-size: 13px; padding: 0 5px; }
+button, select, .coats label {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  background: var(--surface);
+}
+button:hover, button:focus-visible, .coats label:has(:focus-visible) { outline: 2px solid #f59e0b; }
+button:disabled { opacity: .45; cursor: default; }
+.row button, .coats label { flex: 1; justify-content: center; }
+.coats label { padding-inline: 4px; }
+.coats label:has(:checked) { background: #ffba52; border-color: #ffba52; color: #241a0b; }
+.coats input { position: absolute; opacity: 0; }
+i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid #999; background: white; }
+[value="black"] + i { background: #25252b; }
+[value="orange"] + i { background: #f58234; border-color: #a64612; }
+input[type=checkbox] { height: 17px; width: 17px; cursor: pointer; }
+input[type=range] { width: min(34vw, 180px); }
+#quit, #error { color: light-dark(#a01239, #ffa9b7); }
+p { margin: 8px 0 12px; }

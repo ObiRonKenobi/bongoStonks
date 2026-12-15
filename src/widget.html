@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>bongoStonks</title>
+  <link rel="stylesheet" href="./styles/widget.css">
+  <script type="module" src="./widget.js"></script>
+</head>
+<body>
+  <main id="stage">
+<svg id="bongoCatSvg" viewBox="0 0 640 370" aria-label="Cat playing bongos" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="woodLeft" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b45309" />
+      <stop offset="35%" stop-color="#d97706" />
+      <stop offset="75%" stop-color="#b45309" />
+      <stop offset="100%" stop-color="#78350f" />
+    </linearGradient>
+    <linearGradient id="woodRight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c2410c" />
+      <stop offset="35%" stop-color="#ea580c" />
+      <stop offset="75%" stop-color="#c2410c" />
+      <stop offset="100%" stop-color="#7c2d12" />
+    </linearGradient>
+    <linearGradient id="drumSkin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef3c7" />
+      <stop offset="100%" stop-color="#fde68a" />
+    </linearGradient>
+  </defs>
+
+  <!-- ===== CAT BODY & HEAD (Behind Desk) ===== -->
+  <g id="catHeadGroup" class="cat-head-bob">
+    <!-- Soft Shadow behind body -->
+    <ellipse cx="320" cy="242" rx="115" ry="20" fill="rgba(0,0,0,0.08)" />
+
+    <!-- Cat Torso / Rounded Blob -->
+    <path
+      id="catBodyPath"
+      class="cat-fur"
+      d="M 215 245 C 210 170, 232 115, 250 92 L 260 54 C 263 44, 276 44, 282 54 L 302 82 C 314 79, 326 79, 338 82 L 358 54 C 364 44, 377 44, 380 54 L 390 92 C 408 115, 430 170, 425 245 Z"
+      fill="#ffffff"
+      stroke="#1e293b"
+      stroke-width="6"
+      stroke-linejoin="round"
+    />
+
+    <!-- Inner Ears (Warm Pink) -->
+    <path class="cat-ear-inner" d="M 263 82 L 269 60 L 285 78 Z" fill="#fda4af" />
+    <path class="cat-ear-inner" d="M 377 82 L 371 60 L 355 78 Z" fill="#fda4af" />
+
+    <!-- Forehead Stripes (Tabby Accent) -->
+    <path id="catStripes" class="cat-stripe" d="M 308 86 L 308 103 M 320 83 L 320 107 M 332 86 L 332 103" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" opacity="0.4" />
+
+    <!-- Rosy Cheeks -->
+    <ellipse class="cat-cheek" cx="268" cy="148" rx="13" ry="7" fill="#fda4af" opacity="0.55" />
+    <ellipse class="cat-cheek" cx="372" cy="148" rx="13" ry="7" fill="#fda4af" opacity="0.55" />
+
+    <!-- Eyes -->
+    <g class="cat-eyes">
+      <circle class="cat-eye-fill" cx="282" cy="130" r="9" fill="#1e293b" />
+      <circle class="cat-eye-pupil hidden" cx="282" cy="130" r="4.5" fill="#18181b" />
+      <circle cx="285" cy="127" r="2.8" fill="#ffffff" />
+      <circle class="cat-eye-fill" cx="358" cy="130" r="9" fill="#1e293b" />
+      <circle class="cat-eye-pupil hidden" cx="358" cy="130" r="4.5" fill="#18181b" />
+      <circle cx="361" cy="127" r="2.8" fill="#ffffff" />
+    </g>
+
+    <!-- Whiskers -->
+    <g class="cat-whisker" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round" opacity="0.75">
+      <path d="M 244 134 L 214 128" />
+      <path d="M 243 145 L 212 146" />
+      <path d="M 396 134 L 426 128" />
+      <path d="M 397 145 L 428 146" />
+    </g>
+
+    <!-- Mouth: Idle (:3) -->
+    <g id="mouthIdle">
+      <path class="cat-mouth-stroke" d="M 306 144 Q 313 153 320 144 Q 327 153 334 144" fill="none" stroke="#1e293b" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <!-- Mouth: Excited / Meow (:D) -->
+    <g id="mouthExcited" class="hidden">
+      <path class="cat-mouth-stroke" d="M 306 142 Q 313 149 320 142 Q 327 149 334 142" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+      <path class="cat-mouth-stroke" d="M 310 146 Q 320 164 330 146 Z" fill="#fb7185" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" />
+    </g>
+  </g>
+
+  <!-- ===== DESK SURFACE ===== -->
+  <g id="desk">
+    <path d="M 30 232 L 610 232 L 635 365 L 5 365 Z" class="table" stroke="#1e293b" stroke-width="5.5" stroke-linejoin="round" />
+    <line x1="30" y1="238" x2="610" y2="238" stroke="#ffffff" stroke-width="3" opacity="0.35" />
+  </g>
+
+  <!-- ===== LEFT BONGO (Larger, Lower Pitch - Hembra) ===== -->
+  <g id="leftBongo" class="bongo-drum" role="button" aria-label="Left Bongo Drum">
+    <!-- Shadow -->
+    <ellipse cx="222" cy="322" rx="74" ry="18" fill="rgba(0,0,0,0.18)" />
+    <!-- Wooden Shell -->
+    <path d="M 155 245 L 170 315 C 175 332, 269 332, 274 315 L 289 245 Z" fill="url(#woodLeft)" stroke="#1e293b" stroke-width="5.5" stroke-linejoin="round" />
+    <!-- Metal Hoop / Band -->
+    <path d="M 162 276 Q 222 296 282 276" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+    <path d="M 162 276 Q 222 296 282 276" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" />
+    <!-- Drum Head / Skin -->
+    <ellipse cx="222" cy="245" rx="68" ry="27" fill="url(#drumSkin)" stroke="#1e293b" stroke-width="5.5" />
+    <!-- Inner Rim Highlight -->
+    <ellipse cx="222" cy="245" rx="58" ry="21" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.45" />
+    <!-- Impact Ripple -->
+    <ellipse id="leftRipple" cx="222" cy="245" rx="52" ry="19" fill="none" stroke="#f59e0b" class="impact-ripple" />
+  </g>
+
+  <!-- ===== RIGHT BONGO (Smaller, Higher Pitch - Macho) ===== -->
+  <g id="rightBongo" class="bongo-drum" role="button" aria-label="Right Bongo Drum">
+    <!-- Shadow -->
+    <ellipse cx="418" cy="318" rx="64" ry="16" fill="rgba(0,0,0,0.18)" />
+    <!-- Wooden Shell -->
+    <path d="M 361 248 L 374 312 C 378 327, 458 327, 462 312 L 475 248 Z" fill="url(#woodRight)" stroke="#1e293b" stroke-width="5.5" stroke-linejoin="round" />
+    <!-- Metal Hoop / Band -->
+    <path d="M 367 276 Q 418 294 469 276" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+    <path d="M 367 276 Q 418 294 469 276" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" />
+    <!-- Drum Head / Skin -->
+    <ellipse cx="418" cy="248" rx="58" ry="23" fill="url(#drumSkin)" stroke="#1e293b" stroke-width="5.5" />
+    <!-- Inner Rim Highlight -->
+    <ellipse cx="418" cy="248" rx="49" ry="17.5" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.45" />
+    <!-- Impact Ripple -->
+    <ellipse id="rightRipple" cx="418" cy="248" rx="44" ry="16" fill="none" stroke="#fb923c" class="impact-ripple" />
+  </g>
+
+  <!-- Bongo Center Connector Bridge -->
+  <rect x="285" y="264" width="70" height="14" rx="5" fill="#78350f" stroke="#1e293b" stroke-width="4" />
+
+  <!-- ===== LEFT PAW ===== -->
+  <!-- Idle / Raised State -->
+  <g id="leftPawUp" class="paw-group">
+    <path
+      class="cat-fur"
+      d="M 220 202 C 194 184, 178 152, 198 136 C 216 122, 240 144, 244 174 C 246 188, 238 206, 220 202 Z"
+      fill="#ffffff"
+      stroke="#1e293b"
+      stroke-width="5.5"
+      stroke-linejoin="round"
+    />
+    <!-- Cute Pink Toe Beans -->
+    <ellipse class="cat-toe-bean" cx="206" cy="153" rx="6" ry="5" fill="#fda4af" />
+    <circle class="cat-toe-bean" cx="197" cy="144" r="3" fill="#fda4af" />
+    <circle class="cat-toe-bean" cx="207" cy="140" r="3" fill="#fda4af" />
+    <circle class="cat-toe-bean" cx="216" cy="145" r="3" fill="#fda4af" />
+  </g>
+
+  <!-- Smacking / Down State -->
+  <g id="leftPawDown" class="paw-group hidden">
+    <path
+      class="cat-fur"
+      d="M 232 204 C 206 208, 192 232, 206 248 C 219 262, 246 254, 250 232 C 253 216, 246 202, 232 204 Z"
+      fill="#ffffff"
+      stroke="#1e293b"
+      stroke-width="5.5"
+      stroke-linejoin="round"
+    />
+    <!-- Motion Lines -->
+    <path d="M 184 218 L 194 226 M 180 236 L 192 238" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+  </g>
+
+  <!-- ===== RIGHT PAW ===== -->
+  <!-- Idle / Raised State -->
+  <g id="rightPawUp" class="paw-group">
+    <path
+      class="cat-fur"
+      d="M 420 202 C 446 184, 462 152, 442 136 C 424 122, 400 144, 396 174 C 394 188, 402 206, 420 202 Z"
+      fill="#ffffff"
+      stroke="#1e293b"
+      stroke-width="5.5"
+      stroke-linejoin="round"
+    />
+    <!-- Cute Pink Toe Beans -->
+    <ellipse class="cat-toe-bean" cx="434" cy="153" rx="6" ry="5" fill="#fda4af" />
+    <circle class="cat-toe-bean" cx="443" cy="144" r="3" fill="#fda4af" />
+    <circle class="cat-toe-bean" cx="433" cy="140" r="3" fill="#fda4af" />
+    <circle class="cat-toe-bean" cx="424" cy="145" r="3" fill="#fda4af" />
+  </g>
+
+  <!-- Smacking / Down State -->
+  <g id="rightPawDown" class="paw-group hidden">
+    <path
+      class="cat-fur"
+      d="M 408 204 C 434 208, 448 232, 434 248 C 421 262, 394 254, 390 232 C 387 216, 394 202, 408 204 Z"
+      fill="#ffffff"
+      stroke="#1e293b"
+      stroke-width="5.5"
+      stroke-linejoin="round"
+    />
+    <!-- Motion Lines -->
+    <path d="M 456 218 L 446 226 M 460 236 L 448 238" stroke="#fb923c" stroke-width="3.5" stroke-linecap="round" />
+  </g>
+</svg>
+    <div id="particleLayer" aria-hidden="true"></div>
+    <output id="stats" hidden></output>
+  </main>
+  <nav aria-label="Widget controls">
+    <button id="settings" aria-label="Settings" title="Settings">&#9881;</button>
+    <button id="quit" aria-label="Quit bongoStonks" title="Quit bongoStonks">&times;</button>
+  </nav>
+  <div id="moveHint" hidden>Drag to move · Esc to finish</div>
+</body>
+</html>

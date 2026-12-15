@@ -1,0 +1,140 @@
+mod hover;
+mod keyhook;
+mod position;
+mod tray;
+
+use serde::{Deserialize, Serialize};
+use std::sync::atomic::Ordering;
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
+use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_store::StoreExt;
+
+type AppResult<T> = Result<T, Box<dyn std::error::Error>>;
+const STORE: &str = "preferences.json";
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Preferences {
+    coat: String,
+    theme: String,
+    mode: String,
+    volume: f32,
+    muted: bool,
+    visible: bool,
+    stats: bool,
+    startup: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            coat: "white".into(),
+            theme: "dark".into(),
+            mode: "bongo".into(),
+            volume: 0.75,
+            muted: false,
+            visible: true,
+            stats: false,
+            startup: false,
+        }
+    }
+}
+
+fn widget(app: &AppHandle) -> WebviewWindow {
+    app.get_webview_window("widget").expect("configured widget")
+}
+
+#[tauri::command]
+fn preferences(app: AppHandle) -> Preferences {
+    let mut prefs = app.store(STORE).ok()
+        .and_then(|store| store.get("preferences"))
+        .and_then(|p| serde_json::from_value::<Preferences>(p).ok())
+        .unwrap_or_default();
+    prefs.startup = app.autolaunch().is_enabled().unwrap_or(false);
+    prefs
+}
+
+fn update_visibility(app: &AppHandle, visible: bool) -> AppResult<()> {
+    let window = widget(app);
+    if visible {
+        position::place(&window)?;
+        window.show()?;
+    } else {
+        window.hide()?;
+    }
+    keyhook::ACTIVE.store(visible, Ordering::Relaxed);
+    Ok(())
+}
+
+#[tauri::command]
+fn widget_ready(app: AppHandle) -> Result<(), String> {
+    update_visibility(&app, preferences(app.clone()).visible).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn save_preferences(app: AppHandle, prefs: Preferences) -> Result<(), String> {
+    let previous = preferences(app.clone());
+    if previous.startup != prefs.startup {
+        let launcher = app.autolaunch();
+        let result = if prefs.startup { launcher.enable() } else { launcher.disable() };
+        result.map_err(|e| format!("Could not change startup: {e}"))?;
+    }
+    let store = app.store(STORE).map_err(|e| e.to_string())?;
+    store.set("preferences", serde_json::json!(prefs));
+    store.save().map_err(|e| e.to_string())?;
+    if previous.visible != prefs.visible {
+        update_visibility(&app, prefs.visible).map_err(|e| e.to_string())?;
+    }
+    app.emit("settings-changed", prefs).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn open_settings(app: AppHandle) {
+    if let Some(window) = app.get_webview_window("settings") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+#[tauri::command]
+fn quit(app: AppHandle) {
+    keyhook::ACTIVE.store(false, Ordering::Relaxed);
+    app.exit(0);
+}
+
+#[tauri::command]
+fn version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| open_settings(app.clone())))
+        .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .manage(position::Moving::default())
+        .invoke_handler(tauri::generate_handler![
+            preferences, save_preferences, open_settings, quit, version, widget_ready,
+            position::move_widget, position::finish_move, position::reset_position, tray::popup
+        ])
+        .setup(|app| {
+            let window = widget(app.handle());
+            window.set_ignore_cursor_events(true)?;
+            tray::install(app.handle())?;
+            keyhook::start(window.clone())?;
+            hover::start(window);
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "settings" {
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else {
+                    quit(window.app_handle().clone());
+                }
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("could not start bongoStonks");
+}
