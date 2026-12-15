@@ -8,7 +8,7 @@ app="$(readlink -f "$app")"
 
 if [ -z "${DISPLAY:-}" ]; then
   # Re-run inside a virtual X server so the test never needs a real desktop.
-  exec xvfb-run -a "$0" "$app"
+  exec xvfb-run -a bash "$0" "$app"
 fi
 
 export APPIMAGE_EXTRACT_AND_RUN=1
