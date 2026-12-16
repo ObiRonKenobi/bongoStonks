@@ -127,7 +127,7 @@ fn input_mode() -> String {
 /// False when the desktop has no system tray to host the menu.
 #[tauri::command]
 fn tray_available() -> bool {
-    tray::tray_available()
+    tray::AVAILABLE.load(Ordering::Relaxed)
 }
 
 #[tauri::command]

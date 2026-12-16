@@ -10,11 +10,6 @@ use tauri::{
 pub static AVAILABLE: AtomicBool = AtomicBool::new(false);
 
 #[tauri::command]
-pub fn tray_available() -> bool {
-    AVAILABLE.load(Ordering::Relaxed)
-}
-
-#[tauri::command]
 pub fn popup(app: AppHandle) -> Result<(), String> {
     // No tray means no managed menu; the widget controls still cover Settings and Quit.
     let Some(menu) = app.try_state::<Menu<Wry>>() else {
