@@ -63,7 +63,7 @@ pub fn start(window: WebviewWindow) -> AppResult<()> {
 #[cfg(target_os = "linux")]
 fn degrade(window: &WebviewWindow) {
     GLOBAL.store(false, Ordering::Relaxed);
-    let _ = window.set_ignore_cursor_events(false);
+    // The hover thread sees focused mode and stops ignoring the cursor.
     for target in ["widget", "settings"] {
         let _ = window.emit_to(target, "input-mode", "focused");
     }

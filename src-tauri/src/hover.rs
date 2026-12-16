@@ -4,9 +4,11 @@ use tauri::{Emitter, Manager, WebviewWindow};
 
 // A click-through window receives no mouse-enter event. Compare physical
 // coordinates even on scaled displays, and only notify the UI on transitions.
+// This thread owns click-through: applying it during setup panics on Linux,
+// where the GTK window does not exist yet.
 pub fn start(window: WebviewWindow) {
     thread::spawn(move || {
-        let mut interactive = false;
+        let mut interactive: Option<bool> = None;
         let mut leave_at = Instant::now();
         let mut last_area = None;
         let mut next_check = Instant::now();
@@ -38,8 +40,10 @@ pub fn start(window: WebviewWindow) {
                 leave_at = now + Duration::from_millis(160);
             }
             let inside = now < leave_at;
-            if interactive != inside && window.set_ignore_cursor_events(!inside).is_ok() {
-                interactive = inside;
+            // Focused (Wayland) sessions have no hover detection, so the widget stays clickable.
+            let click_through = crate::keyhook::input_mode() == "global";
+            if interactive != Some(inside) && window.set_ignore_cursor_events(click_through && !inside).is_ok() {
+                interactive = Some(inside);
                 let _ = window.emit("hover", inside);
             }
         }

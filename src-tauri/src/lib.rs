@@ -180,12 +180,8 @@ pub fn run() {
             if let Err(err) = keyhook::start(window.clone()) {
                 eprintln!("bongoStonks: typing reactions unavailable: {err}");
             }
-            let global = keyhook::input_mode() == "global";
-            // Click-through needs global hover detection; focused mode stays interactive.
-            window.set_ignore_cursor_events(global)?;
-            if global {
-                hover::start(window);
-            }
+            // The hover thread owns click-through, because Linux needs the window realized first.
+            hover::start(window);
             Ok(())
         })
         .on_window_event(|window, event| {
