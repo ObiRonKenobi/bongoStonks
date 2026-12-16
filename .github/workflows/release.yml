@@ -1,4 +1,4 @@
-name: Windows widget
+name: Windows and Linux widget
 on:
   push:
     branches: [main, desktop-widget]
@@ -55,6 +55,60 @@ jobs:
         with:
           name: bongoStonks-windows
       - run: ./test/install.ps1
+
+  build-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf libxtst-dev libx11-dev libfuse2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: cargo test --release --lib
+        working-directory: src-tauri
+      - uses: tauri-apps/tauri-action@v0
+        with:
+          args: --bundles appimage
+      - name: Name the single AppImage
+        run: |
+          mapfile -t files < <(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage')
+          if [ "${#files[@]}" -ne 1 ]; then echo 'Expected one AppImage' >&2; exit 1; fi
+          cp "${files[0]}" bongoStonks_x86_64.AppImage
+          chmod +x bongoStonks_x86_64.AppImage
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bongoStonks-linux
+          path: bongoStonks_x86_64.AppImage
+          if-no-files-found: error
+
+  smoke-linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    needs: build-linux
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: bongoStonks-linux
+      - name: Test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool dbus-x11 libfuse2 libgtk-3-0 libwebkit2gtk-4.1-0
+      - run: chmod +x bongoStonks_x86_64.AppImage
+      - run: bash test/smoke-linux.sh bongoStonks_x86_64.AppImage
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')

@@ -313,7 +313,7 @@ dependencies = [
 
 [[package]]
 name = "bongo-stonks"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "rdev",
  "serde",

@@ -20,9 +20,17 @@ test('settings offers every character and the stats and update controls', () => 
   for (const value of ['cat', 'penguin', 'alligator', 'bear']) {
     assert.match(html, new RegExp(`<option value="${value}">`));
   }
-  for (const id of ['coatGroup', 'nowStats', 'bestStats', 'checkUpdate', 'download', 'updateStatus', 'reactionNote']) {
+  for (const id of ['coatGroup', 'nowStats', 'bestStats', 'checkUpdate', 'download', 'updateStatus', 'reactionNote', 'focusedNote', 'trayNote']) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
+});
+
+test('settings explains both input modes and the no-tray case', () => {
+  const html = page('settings');
+  // Exactly one of these stays visible once the backend reports the live mode.
+  assert.match(html, /id="reactionNote"[^>]*>While visible, the cat reacts to typing in any app/);
+  assert.match(html, /id="focusedNote"[^>]*hidden[^>]*>Wayland does not let an app watch other windows/);
+  assert.match(html, /id="trayNote"[^>]*hidden[^>]*>This desktop does not provide a system tray/);
 });
 
 test('all four instruments synthesize audio on both sides and respect mute', async t => {

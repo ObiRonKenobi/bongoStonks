@@ -68,8 +68,9 @@
     </fieldset>
     <label>Start when I sign in <input type="checkbox" name="startup"></label>
   </form>
-  <p id="reactionNote" hidden>On this desktop, the cat reacts when you click it and type while it has focus. Global typing needs an X11 session.</p>
-  <p>While visible, the cat reacts to typing across apps. No keys are saved or sent. Hide the cat to pause.</p>
+  <p id="reactionNote">While visible, the cat reacts to typing in any app. No keys are saved or sent. Hide the cat to pause.</p>
+  <p id="focusedNote" hidden>Wayland does not let an app watch other windows' keys. Here the cat reacts when you click a drum, or type while bongoStonks has focus. Sound, stats and updates work normally. Log in with an X11 session for reactions to typing in any app.</p>
+  <p id="trayNote" hidden>This desktop does not provide a system tray. If you hide the cat, start bongoStonks again to reopen Settings and show it.</p>
   <div role="alert" id="error"></div>
   <footer><small>rbyt3r.com</small><button id="quit">Quit bongoStonks</button></footer>
 </body>

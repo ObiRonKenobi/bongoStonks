@@ -9,11 +9,13 @@ current user. Node, Rust and Visual Studio are **not** required. Setup downloads
 WebView2 runtime only if it is missing. Managed PCs may restrict app installation;
 follow your organization's policies. The installer is currently unsigned.
 
-**Linux:** not released yet. The Linux AppImage build is paused while the Windows
-release ships.
+**Linux:** a 64-bit AppImage is in tested preview, not yet on the download page. It needs
+GTK 3, WebKitGTK 4.1 and a system tray.
 
 - Type in another app to play the drums. Space and Enter hit both. Holding a key
-  does not retrigger it, and standalone modifiers are ignored.
+  does not retrigger it, and standalone modifiers are ignored. Wayland does not allow
+  this: there the cat reacts to clicking a drum, or to typing while it has focus.
+  Settings says which mode you have.
 - Hover over the cat for **Settings** and **Quit**. Right-click for **Move widget**;
   drag the cat, then press Esc or click elsewhere to save its position.
 - Choose a character (cat, penguin, alligator or bear), a cat coat, theme, instrument,
@@ -35,9 +37,10 @@ art and synthesized audio.
 
 ## Build and release
 
-GitHub Actions builds the Windows installer on `main` and `desktop-widget`. It is
-smoke tested on a disposable runner, including an upgrade over v0.1.0, before a tag can
-publish it. Download the `bongoStonks-windows` artifact from a successful
+GitHub Actions builds the Windows installer and the Linux AppImage on `main` and
+`desktop-widget`. Both are smoke tested on disposable runners, including an upgrade
+over the previous installer, before a tag can publish them. Download the
+`bongoStonks-windows` or `bongoStonks-linux` artifact from a successful
 [widget run](https://github.com/ObiRonKenobi/bongoStonks/actions/workflows/release.yml).
 
 For local development on Windows with Node 24, Rust stable MSVC, Visual Studio C++

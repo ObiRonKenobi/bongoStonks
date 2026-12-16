@@ -6,10 +6,21 @@ use std::time::Duration;
 
 const LATEST_RELEASE: &str = "https://api.github.com/repos/ObiRonKenobi/bongoStonks/releases/latest";
 const DOWNLOAD_PREFIX: &str = "https://github.com/ObiRonKenobi/bongoStonks/releases/download/";
-#[cfg(windows)]
-const ASSET: &str = "bongoStonks_x64-setup.exe";
-#[cfg(not(windows))]
-const ASSET: &str = "bongoStonks_x86_64.AppImage";
+const WINDOWS_ASSET: &str = "bongoStonks_x64-setup.exe";
+const LINUX_ASSET: &str = "bongoStonks_x86_64.AppImage";
+
+/// The release file this build can open. Both names must stay stable across releases.
+pub fn asset_name(windows: bool) -> &'static str {
+    if windows {
+        WINDOWS_ASSET
+    } else {
+        LINUX_ASSET
+    }
+}
+
+fn current_asset() -> &'static str {
+    asset_name(cfg!(windows))
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,6 +59,43 @@ pub fn parse_version(text: &str) -> Option<[u64; 3]> {
     Some(out)
 }
 
+struct Verdict {
+    status: &'static str,
+    latest: Option<String>,
+    url: Option<String>,
+}
+
+impl Verdict {
+    fn plain(status: &'static str) -> Self {
+        Self { status, latest: None, url: None }
+    }
+}
+
+/// Decide from a latest-release payload which file this platform should offer.
+fn verdict(body: &Value, current: [u64; 3], asset: &str) -> Verdict {
+    let Some(tag) = body["tag_name"].as_str() else {
+        return Verdict::plain("error");
+    };
+    let Some(latest) = parse_version(tag) else {
+        return Verdict::plain("error");
+    };
+    let latest_text = tag.trim_start_matches('v').to_string();
+    if latest <= current {
+        return Verdict { status: "upToDate", latest: Some(latest_text), url: None };
+    }
+    let url = body["assets"]
+        .as_array()
+        .and_then(|assets| assets.iter().find(|asset_json| asset_json["name"].as_str() == Some(asset)))
+        .and_then(|asset_json| asset_json["browser_download_url"].as_str())
+        .filter(|url| url.starts_with(DOWNLOAD_PREFIX))
+        .map(str::to_owned);
+    Verdict {
+        status: if url.is_some() { "available" } else { "noDownload" },
+        latest: Some(latest_text),
+        url,
+    }
+}
+
 pub fn check() -> UpdateInfo {
     let response = ureq::get(LATEST_RELEASE)
         .set("User-Agent", concat!("bongoStonks/", env!("CARGO_PKG_VERSION")))
@@ -64,27 +112,11 @@ pub fn check() -> UpdateInfo {
         Err(ureq::Error::Transport(_)) => return UpdateInfo::new("offline", None, None),
     };
 
-    let Some(tag) = body["tag_name"].as_str() else {
+    let Some(current) = parse_version(env!("CARGO_PKG_VERSION")) else {
         return UpdateInfo::failed();
     };
-    let (Some(current), Some(latest)) = (parse_version(env!("CARGO_PKG_VERSION")), parse_version(tag)) else {
-        return UpdateInfo::failed();
-    };
-    let latest_text = tag.trim_start_matches('v').to_string();
-    if latest <= current {
-        return UpdateInfo::new("upToDate", Some(latest_text), None);
-    }
-
-    let url = body["assets"]
-        .as_array()
-        .and_then(|assets| assets.iter().find(|asset| asset["name"].as_str() == Some(ASSET)))
-        .and_then(|asset| asset["browser_download_url"].as_str())
-        .filter(|url| url.starts_with(DOWNLOAD_PREFIX))
-        .map(str::to_owned);
-    match url {
-        Some(url) => UpdateInfo::new("available", Some(latest_text), Some(url)),
-        None => UpdateInfo::new("noDownload", Some(latest_text), None),
-    }
+    let result = verdict(&body, current, current_asset());
+    UpdateInfo::new(result.status, result.latest, result.url)
 }
 
 /// Open a verified bongoStonks release download in the default browser.
@@ -112,5 +144,58 @@ mod tests {
         assert!(parse_version("0.10.0") > parse_version("0.9.9"));
         assert_eq!(parse_version("0.2"), None);
         assert_eq!(parse_version("0.2.0.1"), None);
+    }
+
+    fn release(version: &str) -> Value {
+        serde_json::json!({
+            "tag_name": format!("v{version}"),
+            "assets": [
+                {
+                    "name": WINDOWS_ASSET,
+                    "browser_download_url": format!("{DOWNLOAD_PREFIX}v{version}/{WINDOWS_ASSET}")
+                },
+                {
+                    "name": LINUX_ASSET,
+                    "browser_download_url": format!("{DOWNLOAD_PREFIX}v{version}/{LINUX_ASSET}")
+                }
+            ]
+        })
+    }
+
+    #[test]
+    fn each_platform_offers_its_own_release_file() {
+        let body = release("0.3.0");
+        let windows = verdict(&body, [0, 2, 3], asset_name(true));
+        let linux = verdict(&body, [0, 2, 3], asset_name(false));
+        assert_eq!(windows.status, "available");
+        assert!(windows.url.unwrap().ends_with(WINDOWS_ASSET));
+        assert_eq!(linux.status, "available");
+        assert!(linux.url.unwrap().ends_with(LINUX_ASSET));
+    }
+
+    #[test]
+    fn a_release_without_this_platforms_file_is_reported_as_such() {
+        let body = serde_json::json!({
+            "tag_name": "v0.3.0",
+            "assets": [{ "name": WINDOWS_ASSET, "browser_download_url": "https://example.com/x.exe" }]
+        });
+        assert_eq!(verdict(&body, [0, 2, 3], LINUX_ASSET).status, "noDownload");
+    }
+
+    #[test]
+    fn current_and_older_tags_need_no_download() {
+        assert_eq!(verdict(&release("0.2.3"), [0, 2, 3], LINUX_ASSET).status, "upToDate");
+        assert_eq!(verdict(&release("0.1.9"), [0, 2, 3], LINUX_ASSET).status, "upToDate");
+    }
+
+    #[test]
+    fn unexpected_or_missing_data_never_produces_a_link() {
+        let elsewhere = serde_json::json!({
+            "tag_name": "v0.3.0",
+            "assets": [{ "name": LINUX_ASSET, "browser_download_url": "https://example.com/x.AppImage" }]
+        });
+        assert_eq!(verdict(&elsewhere, [0, 2, 3], LINUX_ASSET).status, "noDownload");
+        assert_eq!(verdict(&serde_json::json!({}), [0, 2, 3], LINUX_ASSET).status, "error");
+        assert_eq!(verdict(&serde_json::json!({ "tag_name": "nightly" }), [0, 2, 3], LINUX_ASSET).status, "error");
     }
 }

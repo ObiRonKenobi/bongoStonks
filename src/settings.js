@@ -8,6 +8,8 @@ const coatGroup = document.querySelector('#coatGroup');
 const nowStats = document.querySelector('#nowStats');
 const bestStats = document.querySelector('#bestStats');
 const reactionNote = document.querySelector('#reactionNote');
+const focusedNote = document.querySelector('#focusedNote');
+const trayNote = document.querySelector('#trayNote');
 const updateStatus = document.querySelector('#updateStatus');
 const downloadButton = document.querySelector('#download');
 let pendingDownload = null;
@@ -95,8 +97,24 @@ downloadButton.onclick = () => {
   if (pendingDownload) action('open_download', { url: pendingDownload });
 };
 
+function showInputMode(mode) {
+  const focused = mode !== 'global';
+  reactionNote.hidden = focused;
+  focusedNote.hidden = !focused;
+}
+
+async function showTrayNote() {
+  // Hiding the widget is the only pause control, so say how to bring it back.
+  try {
+    trayNote.hidden = await invoke('tray_available');
+  } catch {
+    trayNote.hidden = true;
+  }
+}
+
 await listen('settings-changed', ({ payload }) => render(payload));
 await listen('live-stats', ({ payload }) => showNow(payload));
+await listen('input-mode', ({ payload }) => showInputMode(payload));
 
 render(await invoke('preferences'));
 showBest(await invoke('get_records'));
@@ -108,7 +126,7 @@ setInterval(async () => {
   }
 }, 5000);
 
-const mode = await invoke('input_mode');
-reactionNote.hidden = mode === 'global';
+showInputMode(await invoke('input_mode'));
+await showTrayNote();
 
 document.querySelector('#version').textContent = `v${await invoke('version')}`;

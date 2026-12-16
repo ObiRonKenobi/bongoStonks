@@ -9,6 +9,8 @@ use std::{
 use tauri::{Emitter, WebviewWindow};
 
 pub static ACTIVE: AtomicBool = AtomicBool::new(false);
+/// True while whole-desktop key capture is actually running.
+pub static GLOBAL: AtomicBool = AtomicBool::new(false);
 
 // The queue can carry a paw gesture, never a key, character or timestamp.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
@@ -21,24 +23,50 @@ pub enum Paw {
 
 /// `global` when the whole desktop's keys can be observed (Windows, X11).
 /// `focused` on Wayland: the cat reacts only to clicks and to keys typed while it has focus.
-pub fn input_mode() -> &'static str {
-    if cfg!(windows) {
-        return "global";
+fn mode_from(wayland: bool, display: bool) -> &'static str {
+    if wayland || !display {
+        "focused"
+    } else {
+        "global"
     }
-    let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some()
-        || std::env::var("XDG_SESSION_TYPE").is_ok_and(|session| session == "wayland");
-    if !wayland && std::env::var_os("DISPLAY").is_some() {
+}
+
+/// The mode the app is running in: `global` only once capture has actually started.
+pub fn input_mode() -> &'static str {
+    if GLOBAL.load(Ordering::Relaxed) {
         "global"
     } else {
         "focused"
     }
 }
 
+fn session_mode() -> &'static str {
+    if cfg!(windows) {
+        return mode_from(false, true);
+    }
+    let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some()
+        || std::env::var("XDG_SESSION_TYPE").is_ok_and(|session| session == "wayland");
+    mode_from(wayland, std::env::var_os("DISPLAY").is_some())
+}
+
 pub fn start(window: WebviewWindow) -> AppResult<()> {
-    if input_mode() != "global" {
+    if session_mode() != "global" {
         return Ok(());
     }
-    spawn_listener(window)
+    // Windows reports hook failure here; Linux reports XRecord failure on its listener thread.
+    let spawned = spawn_listener(window);
+    GLOBAL.store(spawned.is_ok(), Ordering::Relaxed);
+    spawned
+}
+
+/// X11 capture can be refused at login time. Drop to focused mode so the widget stays usable.
+#[cfg(target_os = "linux")]
+fn degrade(window: &WebviewWindow) {
+    GLOBAL.store(false, Ordering::Relaxed);
+    let _ = window.set_ignore_cursor_events(false);
+    for target in ["widget", "settings"] {
+        let _ = window.emit_to(target, "input-mode", "focused");
+    }
 }
 
 fn forward(window: WebviewWindow, rx: Receiver<Paw>) {
@@ -156,11 +184,12 @@ mod linux_keys {
     };
     use tauri::WebviewWindow;
 
-    // X11 only: rdev observes key events through XRecord. Failure leaves the widget
-    // usable (clicks and the tray still work) and only disables typing reactions.
+    // X11 only: rdev observes key events through XRecord. Failure drops the app to
+    // focused mode so clicks, typing while focused and the tray still work.
     pub fn spawn_listener(window: WebviewWindow) -> AppResult<()> {
         let (tx, rx) = sync_channel::<Paw>(32);
-        forward(window, rx);
+        forward(window.clone(), rx);
+        let fallback = window.clone();
         thread::spawn(move || {
             let mut held = HashSet::new();
             let listened = rdev::listen(move |event: rdev::Event| {
@@ -177,6 +206,7 @@ mod linux_keys {
             });
             if let Err(err) = listened {
                 eprintln!("bongoStonks: global typing reactions unavailable: {err:?}");
+                super::degrade(&fallback);
             }
         });
         Ok(())
@@ -215,6 +245,14 @@ fn spawn_listener(_window: WebviewWindow) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wayland_and_headless_sessions_use_focused_mode() {
+        assert_eq!(mode_from(false, true), "global");
+        assert_eq!(mode_from(true, true), "focused");
+        assert_eq!(mode_from(false, false), "focused");
+        assert_eq!(mode_from(true, false), "focused");
+    }
 
     #[test]
     fn suppress_holds_but_allow_chords_and_new_presses() {

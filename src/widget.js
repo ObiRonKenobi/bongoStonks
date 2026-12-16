@@ -77,6 +77,14 @@ function apply(prefs) {
   counter.hidden = !prefs.stats;
 }
 
+function setInputMode(mode) {
+  document.body.dataset.inputMode = mode;
+  const focused = mode === 'focused';
+  document.body.classList.toggle('focused', focused);
+  // No hover detection in focused mode: keep the controls visible and the cat clickable.
+  if (focused) document.body.classList.add('hover');
+}
+
 document.querySelector('#settings').onclick = () => invoke('open_settings');
 document.querySelector('#quit').onclick = () => invoke('quit');
 window.addEventListener('blur', () => {
@@ -102,6 +110,10 @@ stage.addEventListener('pointerdown', async event => {
   if (!hint.hidden) {
     await getCurrentWindow().startDragging();
   } else if (event.target.closest('#leftBongo, #rightBongo')) {
+    if (document.body.dataset.inputMode === 'focused') {
+      // Focused mode needs the window focused before it can receive typed keys.
+      await getCurrentWindow().setFocus();
+    }
     hit(event.target.closest('#leftBongo') ? 'left' : 'right');
   }
 });
@@ -110,18 +122,14 @@ await Promise.all([
   listen('bongo-hit', ({ payload }) => hit(payload)),
   listen('settings-changed', ({ payload }) => apply(payload)),
   listen('hover', ({ payload }) => document.body.classList.toggle('hover', payload)),
+  listen('input-mode', ({ payload }) => setInputMode(payload)),
   listen('moving', ({ payload }) => {
     hint.hidden = !payload;
     stage.classList.toggle('moving', payload);
   }),
 ]);
 
-const inputMode = await invoke('input_mode');
-document.body.dataset.inputMode = inputMode;
-if (inputMode === 'focused') {
-  // No hover detection here: keep the controls visible and the cat clickable.
-  document.body.classList.add('hover');
-}
+setInputMode(await invoke('input_mode'));
 
 apply(await invoke('preferences'));
 records = await invoke('get_records');

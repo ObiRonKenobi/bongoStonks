@@ -118,10 +118,16 @@ fn version(app: AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
-/// "global" when typing reactions work everywhere; "focused" on Wayland.
+/// `global` only while whole-desktop key capture is running; otherwise `focused`.
 #[tauri::command]
 fn input_mode() -> String {
     keyhook::input_mode().to_string()
+}
+
+/// False when the desktop has no system tray to host the menu.
+#[tauri::command]
+fn tray_available() -> bool {
+    tray::tray_available()
 }
 
 #[tauri::command]
@@ -153,6 +159,7 @@ pub fn run() {
             version,
             widget_ready,
             input_mode,
+            tray_available,
             check_for_update,
             open_download,
             records::record_activity,
@@ -166,13 +173,16 @@ pub fn run() {
             let handle = app.handle().clone();
             app.state::<records::Records>().hydrate(&handle);
             let window = widget(&handle);
-            // Click-through needs global hover detection; the focused Wayland mode stays interactive.
-            let global = keyhook::input_mode() == "global";
-            window.set_ignore_cursor_events(global)?;
             if let Err(err) = tray::install(&handle) {
                 eprintln!("bongoStonks: tray icon unavailable: {err}");
             }
-            keyhook::start(window.clone())?;
+            // Start capture first: it decides whether this session is truly global.
+            if let Err(err) = keyhook::start(window.clone()) {
+                eprintln!("bongoStonks: typing reactions unavailable: {err}");
+            }
+            let global = keyhook::input_mode() == "global";
+            // Click-through needs global hover detection; focused mode stays interactive.
+            window.set_ignore_cursor_events(global)?;
             if global {
                 hover::start(window);
             }
