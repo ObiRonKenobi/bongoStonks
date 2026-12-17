@@ -79,19 +79,31 @@ let activeCharacter = 'cat';
 const mouthIdle = () => $('mouthIdle');
 const mouthExcited = () => $('mouthExcited');
 
+const NOTE_PATHS = [
+  // Eighth note
+  'M9 3v10.2A3 3 0 1 0 11 16V7h6V3Z',
+  // Beamed pair
+  'M3 5h6v2.4A2.6 2.6 0 1 0 11 10V7h6V3H3Zm0 9.5A2.5 2.5 0 1 0 5.5 17V12H3Z',
+  // Sixteenth note
+  'M8 3v9.3A2.8 2.8 0 1 0 10 15V6h7V3Z',
+  // Sparkle
+  'M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',
+];
+
 function spawnParticle(side) {
   if (!particleLayer) return;
 
   const el = document.createElement('span');
-  const notes = ['♪', '♫', '♬', '✦'];
-  const text = notes[Math.floor(Math.random() * notes.length)];
   const jitterX = (Math.random() - 0.5) * 10;
   const baseX = side === 'left' ? 35 : 65;
   const rot = Math.round((Math.random() - 0.5) * 16);
   const rotEnd = rot + Math.round((Math.random() - 0.5) * 18);
 
+  // Inline SVG: music glyph fonts are missing on many desktops, so they drew nothing.
   el.className = 'particle';
-  el.textContent = text;
+  el.innerHTML =
+    `<svg viewBox="0 0 24 24" aria-hidden="true">` +
+    `<path d="${NOTE_PATHS[Math.floor(Math.random() * NOTE_PATHS.length)]}"/></svg>`;
   el.style.left = `${baseX + jitterX}%`;
   el.style.top = '58%';
   el.style.setProperty('--rot', `${rot}deg`);

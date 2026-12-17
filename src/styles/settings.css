@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+  font: 14px/1.4 system-ui, "Segoe UI", sans-serif;
   background: light-dark(#f6f4f0, #18181b);
   color: light-dark(#27272a, #fafafa);
   accent-color: light-dark(#a64205, #ffb44a);
@@ -46,7 +46,15 @@ button:disabled { opacity: .45; cursor: default; }
 i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid #999; background: white; }
 [value="black"] + i { background: #25252b; }
 [value="orange"] + i { background: #f58234; border-color: #a64612; }
-input[type=checkbox] { height: 17px; width: 17px; cursor: pointer; }
+input[type=checkbox] {
+  /* The shared flex label rule stretched these, which pushed the box off center. */
+  flex: none;
+  height: 17px;
+  width: 17px;
+  margin: 0;
+  align-self: center;
+  cursor: pointer;
+}
 input[type=range] { width: min(34vw, 180px); }
 #quit, #error { color: light-dark(#a01239, #ffa9b7); }
 p { margin: 8px 0 12px; }

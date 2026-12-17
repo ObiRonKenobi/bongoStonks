@@ -33,6 +33,18 @@ test('settings explains both input modes and the no-tray case', () => {
   assert.match(html, /id="trayNote"[^>]*hidden[^>]*>This desktop does not provide a system tray/);
 });
 
+test('the widget controls and particles use SVG instead of font glyphs', () => {
+  // Segoe UI Symbol is Windows-only; on Linux the gear, close and music notes vanished.
+  const html = page('widget');
+  assert.match(html, /<button id="settings"[\s\S]*?<svg[\s\S]*?<\/svg>/);
+  assert.match(html, /<button id="quit"[\s\S]*?<svg[\s\S]*?<\/svg>/);
+  assert.doesNotMatch(html, /&#9881;|&times;/);
+
+  const css = readFileSync(new URL('../src/styles/widget.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /Segoe UI Symbol/);
+  assert.match(css, /\.particle svg/);
+});
+
 test('all four instruments synthesize audio on both sides and respect mute', async t => {
   const { configureAudio, playSound } = await import('../src/audio.js');
   let notes = 0;

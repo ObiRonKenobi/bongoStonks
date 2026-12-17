@@ -74,6 +74,15 @@ pid=$!
 # The widget window is named exactly "bongoStonks".
 wait_for_window '^bongoStonks$'
 
+# Typing in another app must reach the drums, which also forces WebKit to build an
+# audio sink. A missing GStreamer plugin shows up here instead of on a tester's desktop.
+xdotool search --onlyvisible --name '^bongoStonks$' >/dev/null 2>&1 || fail 'Widget window vanished'
+xdotool key --clearmodifiers a b c
+sleep 3
+if grep -qE 'autoaudiosink not found|GObject-CRITICAL|createAudioSink' "$log"; then
+  fail 'WebKit could not create an audio sink, so the bundled GStreamer plugins are incomplete'
+fi
+
 # A second launch hands off to the first instance and exits.
 "$app" >>"$log" 2>&1 || true
 wait_for_window 'bongoStonks · Settings$'
