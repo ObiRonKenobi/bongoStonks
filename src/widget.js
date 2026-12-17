@@ -79,10 +79,7 @@ function apply(prefs) {
 
 function setInputMode(mode) {
   document.body.dataset.inputMode = mode;
-  const focused = mode === 'focused';
-  document.body.classList.toggle('focused', focused);
-  // No hover detection in focused mode: keep the controls visible and the cat clickable.
-  if (focused) document.body.classList.add('hover');
+  document.body.classList.toggle('focused', mode === 'focused');
 }
 
 document.querySelector('#settings').onclick = () => invoke('open_settings');
@@ -121,12 +118,7 @@ stage.addEventListener('pointerdown', async event => {
 await Promise.all([
   listen('bongo-hit', ({ payload }) => hit(payload)),
   listen('settings-changed', ({ payload }) => apply(payload)),
-  listen('hover', ({ payload }) => {
-    // Focused mode keeps controls visible; only global mode mirrors the cursor.
-    if (document.body.dataset.inputMode === 'global') {
-      document.body.classList.toggle('hover', payload);
-    }
-  }),
+  listen('hover', ({ payload }) => document.body.classList.toggle('hover', payload)),
   listen('input-mode', ({ payload }) => setInputMode(payload)),
   listen('moving', ({ payload }) => {
     hint.hidden = !payload;

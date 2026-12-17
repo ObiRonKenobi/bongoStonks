@@ -47,7 +47,10 @@ nav {
   transition: opacity 120ms;
   pointer-events: none;
 }
-.hover nav, nav:focus-within { opacity: 1; pointer-events: auto; }
+/* Only a real pointer hover, or keyboard focus, reveals the controls. Using
+   :focus-visible rather than :focus-within keeps a mouse click on the gear from
+   pinning them visible after the cursor leaves. */
+.hover nav, nav:has(:focus-visible) { opacity: 1; pointer-events: auto; }
 button {
   cursor: pointer;
   width: 25px;

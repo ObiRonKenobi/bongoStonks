@@ -33,6 +33,22 @@ test('settings explains both input modes and the no-tray case', () => {
   assert.match(html, /id="trayNote"[^>]*hidden[^>]*>This desktop does not provide a system tray/);
 });
 
+test('widget controls hide whenever the cursor leaves the widget', () => {
+  // Two things used to pin the gear and X visible: focused mode forcing .hover, and
+  // :focus-within staying set after a mouse click. Both are regressions to guard.
+  const js = readFileSync(new URL('../src/widget.js', import.meta.url), 'utf8');
+  assert.match(js, /listen\('hover', \(\{ payload \}\) => document\.body\.classList\.toggle\('hover', payload\)\)/);
+  assert.doesNotMatch(js, /classList\.add\('hover'\)/);
+  assert.doesNotMatch(js, /inputMode === 'global'\) \{\s*document\.body\.classList\.toggle\('hover'/);
+
+  // Strip comments first: the explanation above the rule mentions the old selector.
+  const css = readFileSync(new URL('../src/styles/widget.css', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /:focus-within/);
+  assert.match(css, /\.hover nav/);
+  assert.match(css, /opacity: 0/);
+});
+
 test('settings can play a test drum and report diagnostics', () => {
   const html = page('settings');
   for (const id of ['testSound', 'soundStatus', 'diagSummary', 'copyDiag']) {
