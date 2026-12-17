@@ -63,4 +63,16 @@ dl.stats dt { opacity: .78; }
 dl.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 #updateStatus { min-height: 1.4em; }
 #download { flex: 0 0 auto; }
+#diagSummary {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: light-dark(#eeeae4, #1c1c1f);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+#copyDiag { justify-self: start; }
+#soundStatus { min-height: 1.4em; }
 [hidden] { display: none !important; }

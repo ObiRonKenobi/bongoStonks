@@ -130,6 +130,41 @@ fn tray_available() -> bool {
     tray::AVAILABLE.load(Ordering::Relaxed)
 }
 
+/// Facts a tester cannot easily collect by hand, for the Settings diagnostics block.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Diagnostics {
+    version: String,
+    platform: String,
+    session_type: String,
+    desktop: String,
+    input_mode: String,
+    tray_available: bool,
+    renderer_override: String,
+}
+
+#[tauri::command]
+fn diagnostics(app: AppHandle) -> Diagnostics {
+    let env = |key: &str| std::env::var(key).unwrap_or_default();
+    Diagnostics {
+        version: app.package_info().version.to_string(),
+        platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+        session_type: if env("XDG_SESSION_TYPE").is_empty() {
+            if env("WAYLAND_DISPLAY").is_empty() { "unknown".into() } else { "wayland".into() }
+        } else {
+            env("XDG_SESSION_TYPE")
+        },
+        desktop: if env("XDG_CURRENT_DESKTOP").is_empty() { "unknown".into() } else { env("XDG_CURRENT_DESKTOP") },
+        input_mode: keyhook::input_mode().to_string(),
+        tray_available: tray::AVAILABLE.load(Ordering::Relaxed),
+        renderer_override: if env("WEBKIT_DISABLE_DMABUF_RENDERER").is_empty() {
+            "not set".into()
+        } else {
+            env("WEBKIT_DISABLE_DMABUF_RENDERER")
+        },
+    }
+}
+
 #[tauri::command]
 async fn check_for_update() -> update::UpdateInfo {
     tauri::async_runtime::spawn_blocking(update::check)
@@ -160,6 +195,7 @@ pub fn run() {
             widget_ready,
             input_mode,
             tray_available,
+            diagnostics,
             check_for_update,
             open_download,
             records::record_activity,

@@ -33,6 +33,13 @@ test('settings explains both input modes and the no-tray case', () => {
   assert.match(html, /id="trayNote"[^>]*hidden[^>]*>This desktop does not provide a system tray/);
 });
 
+test('settings can play a test drum and report diagnostics', () => {
+  const html = page('settings');
+  for (const id of ['testSound', 'soundStatus', 'diagSummary', 'copyDiag']) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+});
+
 test('the widget controls and particles use SVG instead of font glyphs', () => {
   // Segoe UI Symbol is Windows-only; on Linux the gear, close and music notes vanished.
   const html = page('widget');

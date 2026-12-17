@@ -10,6 +10,41 @@ export function configureAudio(prefs) {
   if (masterGain) masterGain.gain.setTargetAtTime(isMuted ? 0 : volume, audioCtx.currentTime, 0.015);
 }
 
+/**
+ * Start the audio context and report what the desktop actually gave us.
+ * Used by Settings so a silent build can be diagnosed without reading logs.
+ */
+export async function audioDiagnostics() {
+  const ctx = ensureAudio();
+  if (!ctx) {
+    return {
+      ok: false,
+      state: 'unavailable',
+      sampleRate: 0,
+      channels: 0,
+      detail: 'The webview exposes no audio engine at all.',
+    };
+  }
+  // Chrome/WebKit both start suspended until a gesture; a resume here is the gesture.
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+      // Report the state below instead of failing.
+    }
+  }
+  return {
+    ok: ctx.state === 'running',
+    state: ctx.state,
+    sampleRate: Math.round(ctx.sampleRate),
+    channels: ctx.destination?.maxChannelCount ?? 0,
+    detail:
+      ctx.state === 'running'
+        ? 'Audio engine is running.'
+        : 'Audio engine stayed suspended, so the desktop is not offering an output device.',
+  };
+}
+
 function ensureAudio() {
   try {
     if (!audioCtx) {

@@ -40,6 +40,8 @@
         <label>Volume <input type="range" name="volume" min="0" max="1" step="0.01"></label>
         <label>Mute <input type="checkbox" name="muted"></label>
       </div>
+      <button type="button" id="testSound">Play a test drum</button>
+      <p id="soundStatus" role="status"></p>
     </fieldset>
     <fieldset>
       <legend>Widget</legend>
@@ -65,6 +67,11 @@
         <button type="button" id="download" hidden>Download</button>
       </div>
       <p id="updateStatus" role="status"></p>
+    </fieldset>
+    <fieldset>
+      <legend>Diagnostics</legend>
+      <p id="diagSummary" role="status">Collecting…</p>
+      <button type="button" id="copyDiag">Copy diagnostics</button>
     </fieldset>
     <label>Start when I sign in <input type="checkbox" name="startup"></label>
   </form>
