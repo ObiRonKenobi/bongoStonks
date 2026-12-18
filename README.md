@@ -18,9 +18,11 @@ GTK 3, WebKitGTK 4.1 and a system tray.
   Settings says which mode you have.
 - Hover over the cat for **Settings** and **Quit**. Right-click for **Move widget**;
   drag the cat, then press Esc or click elsewhere to save its position.
-- Choose a character (cat, penguin, alligator, bear, Batman, Spider-Man, Optimus Prime,
-  Goblin or NY Giants), a cat coat, theme, instrument, volume, stats and optional startup
-  in Settings. Hiding the widget pauses playback.
+- Choose from 21 characters, grouped in Settings by Animals, Heroes, Fighting games,
+  Anime, Sports and Villains: Cat, Penguin, Alligator, Bear, Goblin, Batman, Spider-Man,
+  Optimus Prime, Spawn, Ryu, Chun-Li, Katarina, Scorpion, Raiden, Vegeta, Roronoa Zoro,
+  Yuji Itadori, Kirby, Pikachu, NY Giants and Dr. Doom. Also set a cat coat, theme,
+  instrument, volume, stats and optional startup. Hiding the widget pauses playback.
   The tray icon or a second launch opens Settings even when the widget is hidden.
 - The stats line shows your current words per minute and streak, plus the best
   per-minute values from the last 24 hours. Only those numbers are saved.
